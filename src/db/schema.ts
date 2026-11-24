@@ -17,6 +17,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import type { BingxSyncData } from "@/lib/calc/bingx";
 import type { FeeConfig } from "@/lib/calc/fees";
 import {
   CATEGORY_KINDS,
@@ -214,13 +215,33 @@ export const transactions = pgTable(
       .default(sql`0`),
     tradeDate: isoDate().notNull(),
     note: text(),
+    /** Set on synced rows (bingx:trade:…) so they are booked once. */
+    externalId: text(),
     createdAt: createdAt(),
   },
   (t) => [
     index().on(t.accountId),
     index().on(t.instrumentId),
     index().on(t.tradeDate),
+    unique().on(t.accountId, t.externalId),
   ],
+);
+
+/** Exchange sync cursors. Stream "account" holds the import time and the last result. */
+export const syncState = pgTable(
+  "sync_state",
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    /** account | deposits | withdrawals | trades:<symbol> */
+    stream: text().notNull(),
+    cursorTime: timestamp({ withTimezone: true }).notNull(),
+    data: jsonb().$type<BingxSyncData>(),
+    updatedAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.provider, t.stream] })],
 );
 
 export const savingsDeposits = pgTable(

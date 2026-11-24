@@ -29,6 +29,13 @@
       "when": 1795519191976,
       "tag": "0003_funds",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795536814183,
+      "tag": "0004_bingx",
+      "breakpoints": true
     }
   ]
 }

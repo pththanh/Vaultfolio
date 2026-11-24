@@ -249,6 +249,7 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 | 2026-11-24 | Bước 16 (P0 quỹ mở): Fmarket gọi được từ Node không cần key hay `Origin`/`Referer`; còn phải thử từ Vercel. Gộp tài liệu P6 vào bản hiện có, không thay cả file (bản P6 tách ra từ bản cũ hơn) |
 | 2026-11-24 | Bước 17: quỹ mở chỉ có giao dịch mua/bán; để trống phí/thuế khi bán thì tính theo lô FIFO, quỹ chưa có biểu phí thì bắt buộc nhập. Biểu phí đã biết được seed khi tạo instrument. Thuế/thời gian miễn ở `user_settings.fees`; mốc miễn thuế 01/07/2026 là hằng số. Import Fmarket: một lệnh trùng = cùng quỹ, ngày khớp, chiều, số CCQ; hai lệnh giống nhau trong file là hai lệnh. Màu Quỹ mở #8E3B7A |
 | 2026-11-24 | Bước 18: job `fund` (09:30) chỉ dùng `get-nav-history` (10 ngày gần nhất; backfill lấy toàn bộ), không gọi `filter` vì thừa. Nguồn lỗi hoặc 10 ngày không có NAV thì gắn `stale` vào NAV cuối, **không** chép sang hôm nay (bản chép sẽ che NAV đăng trễ). Mọi job hằng ngày: giá đọc lại không đổi thì giữ trạng thái đã duyệt. Biểu phí quỹ sửa trong Cài đặt theo ngày hiệu lực; seed mẫu có một quỹ với số liệu giả |
+| 2026-11-24 | **BingX (P7a, docs/BINGX.md)**: chỉ đọc, Spot + Funding + Futures USDT; Coin-M/Copy/Grid chỉ cảnh báo; lần đầu dùng số dư đầu kỳ + nhập tay vốn; lệch số dư không tự sửa (trừ bù thiếu để sổ không âm); key gắn với một người qua `BINGX_OWNER_EMAIL`. Thêm `transactions.external_id`, bảng `sync_state` |
 
 ---
 

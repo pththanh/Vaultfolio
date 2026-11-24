@@ -22,9 +22,11 @@ import {
   trend,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { bingxState, isBingxOwner } from "@/server/bingx/sync";
 import { holdingsByClass, loadPortfolio } from "@/server/portfolio";
 import { requireUser } from "@/server/session";
 import { JOBS, JOB_KEYS, SOURCE_LABEL } from "@/server/sources";
+import { BingxCard } from "./bingx-card";
 import { ApproveButton, OverrideDialog, RerunButton } from "./price-controls";
 
 export const metadata: Metadata = { title: "Giá & dữ liệu" };
@@ -53,6 +55,10 @@ export default async function PricesPage() {
   const today = todayVN();
   const p = await loadPortfolio(user.id);
   const held = holdingsByClass(p, today);
+
+  const bingx = (await isBingxOwner(user))
+    ? { state: await bingxState(user.id) }
+    : null;
 
   const [runs, review] = await Promise.all([
     db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(200),
@@ -171,6 +177,12 @@ export default async function PricesPage() {
             </article>
           );
         })}
+        {bingx && (
+          <BingxCard
+            data={bingx.state?.data ?? null}
+            lastRun={runs.find((r) => r.job === "bingx") ?? null}
+          />
+        )}
       </section>
 
       <Card className="flex flex-col gap-3 px-[22px] py-5">
@@ -430,7 +442,8 @@ export default async function PricesPage() {
                     {formatDateTimeShort(r.startedAt)}
                   </td>
                   <td className={cn(table.td, "py-[11px] font-semibold")}>
-                    {JOBS[r.job as keyof typeof JOBS]?.label ?? r.job}
+                    {JOBS[r.job as keyof typeof JOBS]?.label ??
+                      (r.job === "bingx" ? "BingX" : r.job)}
                   </td>
                   <td className={cn(table.td, "py-[11px]")}>
                     <Pill tone={RUN_STATUS[r.status].tone}>

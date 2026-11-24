@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { reviewPrice } from "@/lib/providers/validate";
 import { todayVN } from "@/lib/format";
+import { syncBingxOwner } from "../bingx/sync";
 import type { JobKey } from "../sources";
 import { postRecurring } from "../recurring";
 import { snapshotAllUsers } from "../snapshots";
@@ -96,6 +97,11 @@ export async function runJob(job: JobKey, opts: RunOptions): Promise<JobRun> {
     })
     .where(eq(jobRuns.id, run.id))
     .returning();
+  // Own log entry; a BingX failure must not affect the prices just written.
+  if (job === "crypto" && opts.trigger !== "backfill")
+    await syncBingxOwner().catch((err) =>
+      console.error("[bingx] sync failed:", err),
+    );
   return done;
 }
 

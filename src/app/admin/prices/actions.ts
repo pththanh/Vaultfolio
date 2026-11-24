@@ -5,10 +5,13 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { instruments, prices } from "@/db/schema";
-import { parseViMoney, parseViNumber } from "@/lib/calc/decimal";
+import { parseViMoney, parseViNumber, qtyToString } from "@/lib/calc/decimal";
 import { scaledNavToPrice } from "@/lib/calc/fund/units";
 import { perLuongToPerChi } from "@/lib/calc/gold";
 import { todayVN } from "@/lib/format";
+import { adjustBingx, isBingxOwner, runBingxSync } from "@/server/bingx/sync";
+import { LedgerError } from "@/server/ledger";
+import { ProviderError } from "@/server/prices/http";
 import { requireUser } from "@/server/session";
 import { runJob } from "@/server/prices/runner";
 import { JOB_KEYS, type JobKey } from "@/server/sources";
@@ -109,4 +112,46 @@ export async function rerunJob(job: string): Promise<FormState> {
   if (run.status === "error")
     return { error: `Job lỗi: ${run.error ?? run.detail}` };
   return { ok: true, message: run.detail ?? "Đã chạy xong", nonce: Date.now() };
+}
+
+/** "Đồng bộ ngay" on the BingX card. */
+export async function syncBingxNow(): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isBingxOwner(user)))
+    return { error: "Không có quyền dùng BingX" };
+  const run = await runBingxSync(user.id);
+  revalidatePath("/admin", "layout");
+  if (run.status === "error") return { error: `BingX lỗi: ${run.error}` };
+  return { ok: true, message: `BingX: ${run.detail}`, nonce: Date.now() };
+}
+
+/** "Tạo giao dịch điều chỉnh" for one coin. */
+export async function adjustBingxAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isBingxOwner(user)))
+    return { error: "Không có quyền dùng BingX" };
+  const asset = String(formData.get("asset") ?? "");
+  const raw = String(formData.get("total") ?? "").trim();
+  let total: bigint | null = null;
+  try {
+    if (raw) total = parseViMoney(raw);
+  } catch {
+    return { error: "Tổng vốn không hợp lệ" };
+  }
+  if (total !== null && total < 0n) return { error: "Tổng vốn không được âm" };
+  try {
+    const { diff } = await adjustBingx(user.id, asset, total);
+    return done(
+      diff === 0n
+        ? `${asset} đã khớp, không cần điều chỉnh`
+        : `Đã điều chỉnh ${qtyToString(diff)} ${asset}`,
+    );
+  } catch (err) {
+    if (err instanceof LedgerError || err instanceof ProviderError)
+      return { error: err.message };
+    throw err;
+  }
 }
