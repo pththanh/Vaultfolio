@@ -16,6 +16,7 @@ import {
 import { reviewPrice } from "@/lib/providers/validate";
 import { todayVN } from "@/lib/format";
 import { syncBingxOwner } from "../bingx/sync";
+import { syncDnseOwner } from "../dnse/sync";
 import type { JobKey } from "../sources";
 import { postRecurring } from "../recurring";
 import { snapshotAllUsers } from "../snapshots";
@@ -101,6 +102,11 @@ export async function runJob(job: JobKey, opts: RunOptions): Promise<JobRun> {
   if (job === "crypto" && opts.trigger !== "backfill")
     await syncBingxOwner().catch((err) =>
       console.error("[bingx] sync failed:", err),
+    );
+  // Likewise for the owner's DNSE orders.
+  if (job === "stock" && opts.trigger !== "backfill")
+    await syncDnseOwner().catch((err) =>
+      console.error("[dnse] sync failed:", err),
     );
   return done;
 }

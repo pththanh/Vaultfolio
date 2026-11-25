@@ -103,7 +103,7 @@ export async function bingxState(
         accountId: row.s.accountId,
         userId: row.userId,
         since: row.s.cursorTime,
-        data: row.s.data ?? { ignored: {} },
+        data: (row.s.data as BingxSyncData | null) ?? { ignored: {} },
       }
     : null;
 }

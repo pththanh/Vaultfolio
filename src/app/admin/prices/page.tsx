@@ -23,10 +23,12 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { bingxState, isBingxOwner } from "@/server/bingx/sync";
+import { dnseLast, isDnseOwner } from "@/server/dnse/sync";
 import { holdingsByClass, loadPortfolio } from "@/server/portfolio";
 import { requireUser } from "@/server/session";
 import { JOBS, JOB_KEYS, SOURCE_LABEL } from "@/server/sources";
 import { BingxCard } from "./bingx-card";
+import { DnseCard } from "./dnse-card";
 import { ApproveButton, OverrideDialog, RerunButton } from "./price-controls";
 
 export const metadata: Metadata = { title: "Giá & dữ liệu" };
@@ -40,6 +42,11 @@ const RUN_STATUS: Record<JobRun["status"], { label: string; tone: PillTone }> =
     skipped: { label: "Bỏ qua", tone: "idle" },
     running: { label: "Đang chạy", tone: "brand" },
   };
+
+const SYNC_LABEL: Record<string, string> = {
+  bingx: "BingX",
+  dnse: "Lệnh DNSE",
+};
 
 const SOURCE_STATUS: Partial<
   Record<JobRun["status"], { label: string; tone: PillTone }>
@@ -58,6 +65,9 @@ export default async function PricesPage() {
 
   const bingx = (await isBingxOwner(user))
     ? { state: await bingxState(user.id) }
+    : null;
+  const dnse = (await isDnseOwner(user))
+    ? { last: await dnseLast(user.id) }
     : null;
 
   const [runs, review] = await Promise.all([
@@ -177,6 +187,12 @@ export default async function PricesPage() {
             </article>
           );
         })}
+        {dnse && (
+          <DnseCard
+            last={dnse.last}
+            lastRun={runs.find((r) => r.job === "dnse") ?? null}
+          />
+        )}
         {bingx && (
           <BingxCard
             data={bingx.state?.data ?? null}
@@ -443,7 +459,8 @@ export default async function PricesPage() {
                   </td>
                   <td className={cn(table.td, "py-[11px] font-semibold")}>
                     {JOBS[r.job as keyof typeof JOBS]?.label ??
-                      (r.job === "bingx" ? "BingX" : r.job)}
+                      SYNC_LABEL[r.job] ??
+                      r.job}
                   </td>
                   <td className={cn(table.td, "py-[11px]")}>
                     <Pill tone={RUN_STATUS[r.status].tone}>

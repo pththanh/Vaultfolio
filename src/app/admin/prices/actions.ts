@@ -10,6 +10,7 @@ import { scaledNavToPrice } from "@/lib/calc/fund/units";
 import { perLuongToPerChi } from "@/lib/calc/gold";
 import { todayVN } from "@/lib/format";
 import { adjustBingx, isBingxOwner, runBingxSync } from "@/server/bingx/sync";
+import { isDnseOwner, runDnseSync } from "@/server/dnse/sync";
 import { LedgerError } from "@/server/ledger";
 import { ProviderError } from "@/server/prices/http";
 import { requireUser } from "@/server/session";
@@ -123,6 +124,16 @@ export async function syncBingxNow(): Promise<FormState> {
   revalidatePath("/admin", "layout");
   if (run.status === "error") return { error: `BingX lỗi: ${run.error}` };
   return { ok: true, message: `BingX: ${run.detail}`, nonce: Date.now() };
+}
+
+/** "Đồng bộ ngay" on the DNSE card. */
+export async function syncDnseNow(): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isDnseOwner(user))) return { error: "Không có quyền dùng DNSE" };
+  const run = await runDnseSync(user.id);
+  revalidatePath("/admin", "layout");
+  if (run.status === "error") return { error: `DNSE lỗi: ${run.error}` };
+  return { ok: true, message: `DNSE: ${run.detail}`, nonce: Date.now() };
 }
 
 /** "Tạo giao dịch điều chỉnh" for one coin. */

@@ -18,6 +18,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { BingxSyncData } from "@/lib/calc/bingx";
+import type { DnseSyncData } from "@/lib/calc/dnse";
 import type { FeeConfig } from "@/lib/calc/fees";
 import {
   CATEGORY_KINDS,
@@ -215,7 +216,7 @@ export const transactions = pgTable(
       .default(sql`0`),
     tradeDate: isoDate().notNull(),
     note: text(),
-    /** Set on synced rows (bingx:trade:…) so they are booked once. */
+    /** Set on synced rows (bingx:trade:…, dnse:order:…) so they are booked once. */
     externalId: text(),
     createdAt: createdAt(),
   },
@@ -238,7 +239,7 @@ export const syncState = pgTable(
     /** account | deposits | withdrawals | trades:<symbol> */
     stream: text().notNull(),
     cursorTime: timestamp({ withTimezone: true }).notNull(),
-    data: jsonb().$type<BingxSyncData>(),
+    data: jsonb().$type<BingxSyncData | DnseSyncData>(),
     updatedAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.provider, t.stream] })],
