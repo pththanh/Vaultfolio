@@ -23,6 +23,13 @@ import {
   previewFundCsv,
   type FundImportPreview,
 } from "@/server/fund-import";
+import {
+  bingxImportSchema,
+  importBingx,
+  isBingxOwner,
+  previewBingx,
+  type BingxPreview,
+} from "@/server/bingx/sync";
 import { fundCharges } from "@/server/funds";
 import {
   LedgerError,
@@ -33,6 +40,8 @@ import {
   getOwnedTransaction,
 } from "@/server/ledger";
 import { getFeeConfig } from "@/server/portfolio";
+import { ProviderError } from "@/server/prices/http";
+import { runJob } from "@/server/prices/runner";
 import { createSavingsDeposit, savingsFormSchema } from "@/server/savings";
 import { requireUser } from "@/server/session";
 
@@ -47,9 +56,13 @@ export interface FormState {
 
 const NEW_ACCOUNT = "__new";
 
+// Fields the form hides (tax outside sales, quantity on standalone fees) are
+// absent from FormData, so treat missing as empty.
 const viQty = z
   .string()
   .trim()
+  .optional()
+  .default("")
   .transform((v, ctx) => {
     if (!v) return 0n;
     try {
@@ -63,6 +76,8 @@ const viQty = z
 const viMoneyOpt = z
   .string()
   .trim()
+  .optional()
+  .default("")
   .transform((v, ctx) => {
     if (!v) return null;
     try {
@@ -99,7 +114,8 @@ function done(message: string): FormState {
 }
 
 function fail(err: unknown): FormState {
-  if (err instanceof LedgerError) return { error: err.message };
+  if (err instanceof LedgerError || err instanceof ProviderError)
+    return { error: err.message };
   if (err instanceof z.ZodError)
     return { error: err.issues[0]?.message ?? "Dữ liệu không hợp lệ" };
   throw err;
@@ -317,6 +333,37 @@ export async function importFundAction(fd: FormData): Promise<FormState> {
     );
   } catch (err) {
     if (err instanceof SyntaxError) return { error: "Dữ liệu không hợp lệ" };
+    return fail(err);
+  }
+}
+
+// ——— BingX opening balance ————————————————————————————————————
+
+export async function previewBingxAction(): Promise<
+  { preview: BingxPreview } | { error: string }
+> {
+  const user = await requireUser();
+  if (!(await isBingxOwner(user)))
+    return { error: "Không có quyền dùng BingX" };
+  try {
+    return { preview: await previewBingx(user.id) };
+  } catch (err) {
+    return { error: fail(err).error! };
+  }
+}
+
+export async function importBingxAction(input: unknown): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isBingxOwner(user)))
+    return { error: "Không có quyền dùng BingX" };
+  try {
+    const r = await importBingx(user.id, bingxImportSchema.parse(input));
+    // Prices for the new coins; also runs the first sync.
+    await runJob("crypto", { trigger: "manual" });
+    return done(
+      `Đã nhập ${r.imported} coin từ BingX${r.ignored ? `, bỏ qua ${r.ignored} coin` : ""}`,
+    );
+  } catch (err) {
     return fail(err);
   }
 }

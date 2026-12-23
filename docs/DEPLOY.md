@@ -47,6 +47,8 @@ Import the GitHub repo (framework: Next.js, defaults are fine). Before the first
 | `DNSE_API_KEY`, `DNSE_API_SECRET` | from DNSE. This key pair can also trade, so keep it server-only (it is) |
 | `COINGECKO_API_KEY` | CoinGecko Demo key |
 | `FINHAY_API_KEY` | later, when you have it |
+| `BINGX_API_KEY`, `BINGX_API_SECRET` | optional. Create the key with **Read** permission only (docs/BINGX.md) |
+| `BINGX_OWNER_EMAIL` | the login that may use the BingX key; required when there is more than one user |
 
 Do **not** set `SEED_OWNER_*` in production. No variable may start with `NEXT_PUBLIC_`.
 

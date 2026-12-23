@@ -249,6 +249,10 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 | 2026-11-24 | Bước 16 (P0 quỹ mở): Fmarket gọi được từ Node không cần key hay `Origin`/`Referer`; còn phải thử từ Vercel. Gộp tài liệu P6 vào bản hiện có, không thay cả file (bản P6 tách ra từ bản cũ hơn) |
 | 2026-11-24 | Bước 17: quỹ mở chỉ có giao dịch mua/bán; để trống phí/thuế khi bán thì tính theo lô FIFO, quỹ chưa có biểu phí thì bắt buộc nhập. Biểu phí đã biết được seed khi tạo instrument. Thuế/thời gian miễn ở `user_settings.fees`; mốc miễn thuế 01/07/2026 là hằng số. Import Fmarket: một lệnh trùng = cùng quỹ, ngày khớp, chiều, số CCQ; hai lệnh giống nhau trong file là hai lệnh. Màu Quỹ mở #8E3B7A |
 | 2026-11-24 | Bước 18: job `fund` (09:30) chỉ dùng `get-nav-history` (10 ngày gần nhất; backfill lấy toàn bộ), không gọi `filter` vì thừa. Nguồn lỗi hoặc 10 ngày không có NAV thì gắn `stale` vào NAV cuối, **không** chép sang hôm nay (bản chép sẽ che NAV đăng trễ). Mọi job hằng ngày: giá đọc lại không đổi thì giữ trạng thái đã duyệt. Biểu phí quỹ sửa trong Cài đặt theo ngày hiệu lực; seed mẫu có một quỹ với số liệu giả |
+| 2026-11-24 | **BingX (P7a, docs/BINGX.md)**: chỉ đọc, Spot + Funding + Futures USDT; Coin-M/Copy/Grid chỉ cảnh báo; lần đầu dùng số dư đầu kỳ + nhập tay vốn; lệch số dư không tự sửa (trừ bù thiếu để sổ không âm); key gắn với một người qua `BINGX_OWNER_EMAIL`. Thêm `transactions.external_id`, bảng `sync_state` |
+| 2026-11-25 | **Đồng bộ lệnh DNSE hằng ngày** (chỉ đọc, chạy sau job `stock`, có nút Đồng bộ ngay): mỗi lệnh đã kết thúc có khớp (kể cả khớp một phần rồi hết hạn/huỷ) = 1 giao dịch, `external_id = dnse:order:<id>`; đọc lại 14 ngày, phí 0, thuế bán theo cài đặt. Dòng import cũ và dòng nhập tay trùng được gắn id thay vì ghi lại. Số lượng lệch vị thế chỉ báo, không tự sửa. Cổ tức/quyền vẫn ghi tay. Key gắn với một người qua `DNSE_OWNER_EMAIL` |
+| 2026-12-12 | **Hạng mục ghim** trong form Ghi chép: mỗi loại (Chi/Thu) ghim tối đa 10 (`categories.pinned_at`, thứ tự theo lúc ghim). Hàng chip luôn có 10 ô: hạng mục ghim → hay dùng gần đây → hạng mục cấp 1 (`pickCategoryChips`). Ghim/bỏ ghim ở chế độ "Ghim" trong khung Tất cả hạng mục, áp dụng ngay. Ẩn hoặc gộp hạng mục thì tự bỏ ghim (kể cả hạng mục con khi ẩn cha) |
+| 2026-12-13 | **Mẫu ghi chép** (`entry_templates`): lưu cả form Ghi chép (chi/thu/chuyển khoản, số tiền có thể trống, ví/hạng mục/sự kiện/ghi chú/phí). Chạm chip mẫu chỉ **điền form**, không ghi ngay; ngày luôn là hôm nay. Tên mẫu không trùng. Mẫu trỏ tới ví/tài khoản/hạng mục đã lưu trữ hoặc ẩn thì ẩn khỏi form, vẫn hiện ở tab Mẫu để xoá; gộp hạng mục thì mẫu theo sang hạng mục đích; xoá ví/tài khoản thì xoá mẫu theo. Quản lý (đổi tên, sắp xếp, xoá) ở tab Thu chi → Mẫu |
 
 ---
 
@@ -298,7 +302,10 @@ wallets          id, user_id, name, type (cash|bank|ewallet|credit_card|other),
 categories       id, user_id, kind (expense|income), parent_id (tối đa 2 cấp),
                  name, icon, color, sort_order,
                  is_system (hạng mục hệ thống như "Phí ngân hàng", "Lãi vay": không xoá được),
-                 archived_at
+                 pinned_at (ghim lên chip Ghi chép, tối đa 10 mỗi loại), archived_at
+entry_templates  id, user_id, name (không trùng), type (expense|income|transfer), amount (null = nhập khi dùng),
+                 wallet_id | from_account_id, to_wallet_id | to_account_id, category_id, event_id,
+                 fee, note, exclude_from_report, sort_order
 cash_entries     id, user_id,
                  type (expense|income|transfer|adjustment|lend|borrow|collect|repay),
                  amount, occurred_on, note,

@@ -203,3 +203,9 @@ Sau khi có recurring_rules (bước 14): cho phép tạo lịch mua định k�
 Mỗi kỳ sinh một nhắc "chờ xác nhận"; khi xác nhận, tôi nhập số CCQ thực khớp (gợi ý = số tiền ÷ NAV
 ngày khớp) → tạo giao dịch buy + chuyển khoản từ ví trong cùng DB transaction.
 ```
+
+---
+
+# P7 — BingX
+
+Thiết kế và prompt bước 20–21: `docs/BINGX.md`.

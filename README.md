@@ -1,6 +1,6 @@
 # Vaultfolio
 
-Personal asset tracker for Vietnamese stocks, crypto, gold and savings deposits. See `docs/CONTEXT.md` (the source of truth) and `CLAUDE.md`.
+Personal asset tracker for Vietnamese stocks, crypto, gold and savings deposits. See `docs/CONTEXT.md` (the source of truth) and `CLAUDE.md`. Guides in English and Vietnamese: [`docs/README.md`](docs/README.md).
 
 ## Local setup
 

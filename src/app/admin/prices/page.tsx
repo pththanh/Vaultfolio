@@ -22,9 +22,13 @@ import {
   trend,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { bingxState, isBingxOwner } from "@/server/bingx/sync";
+import { dnseLast, isDnseOwner } from "@/server/dnse/sync";
 import { holdingsByClass, loadPortfolio } from "@/server/portfolio";
 import { requireUser } from "@/server/session";
 import { JOBS, JOB_KEYS, SOURCE_LABEL } from "@/server/sources";
+import { BingxCard } from "./bingx-card";
+import { DnseCard } from "./dnse-card";
 import { ApproveButton, OverrideDialog, RerunButton } from "./price-controls";
 
 export const metadata: Metadata = { title: "Giá & dữ liệu" };
@@ -38,6 +42,11 @@ const RUN_STATUS: Record<JobRun["status"], { label: string; tone: PillTone }> =
     skipped: { label: "Bỏ qua", tone: "idle" },
     running: { label: "Đang chạy", tone: "brand" },
   };
+
+const SYNC_LABEL: Record<string, string> = {
+  bingx: "BingX",
+  dnse: "Lệnh DNSE",
+};
 
 const SOURCE_STATUS: Partial<
   Record<JobRun["status"], { label: string; tone: PillTone }>
@@ -53,6 +62,13 @@ export default async function PricesPage() {
   const today = todayVN();
   const p = await loadPortfolio(user.id);
   const held = holdingsByClass(p, today);
+
+  const bingx = (await isBingxOwner(user))
+    ? { state: await bingxState(user.id) }
+    : null;
+  const dnse = (await isDnseOwner(user))
+    ? { last: await dnseLast(user.id) }
+    : null;
 
   const [runs, review] = await Promise.all([
     db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(200),
@@ -171,6 +187,18 @@ export default async function PricesPage() {
             </article>
           );
         })}
+        {dnse && (
+          <DnseCard
+            last={dnse.last}
+            lastRun={runs.find((r) => r.job === "dnse") ?? null}
+          />
+        )}
+        {bingx && (
+          <BingxCard
+            data={bingx.state?.data ?? null}
+            lastRun={runs.find((r) => r.job === "bingx") ?? null}
+          />
+        )}
       </section>
 
       <Card className="flex flex-col gap-3 px-[22px] py-5">
@@ -430,7 +458,9 @@ export default async function PricesPage() {
                     {formatDateTimeShort(r.startedAt)}
                   </td>
                   <td className={cn(table.td, "py-[11px] font-semibold")}>
-                    {JOBS[r.job as keyof typeof JOBS]?.label ?? r.job}
+                    {JOBS[r.job as keyof typeof JOBS]?.label ??
+                      SYNC_LABEL[r.job] ??
+                      r.job}
                   </td>
                   <td className={cn(table.td, "py-[11px]")}>
                     <Pill tone={RUN_STATUS[r.status].tone}>

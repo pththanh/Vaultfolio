@@ -15,8 +15,10 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { buildActivity, type BadgeKind } from "@/server/activity";
+import { bingxState, isBingxOwner } from "@/server/bingx/sync";
 import { loadPortfolio } from "@/server/portfolio";
 import { requireUser } from "@/server/session";
+import { BingxImportDialog } from "./bingx-import-dialog";
 import { FundImportDialog } from "./fund-import-dialog";
 import { ImportButton } from "./import-button";
 import { TxForm, type FormClass, type TxInitial } from "./tx-form";
@@ -63,6 +65,8 @@ export default async function TransactionsPage({
   const editId = one(sp.edit);
 
   const p = await loadPortfolio(user.id);
+  const canImportBingx =
+    (await isBingxOwner(user)) && !(await bingxState(user.id));
   const all = buildActivity(p);
   const needle = q.toLowerCase();
   const filtered = all.filter(
@@ -127,6 +131,7 @@ export default async function TransactionsPage({
           <>
             <ImportButton />
             <FundImportDialog funds={fundSymbols} />
+            {canImportBingx && <BingxImportDialog />}
             <a
               href="/admin/transactions/export"
               download

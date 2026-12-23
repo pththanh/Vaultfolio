@@ -21,6 +21,7 @@
     "db:up": "docker compose up -d db",
     "prices:backfill": "tsx --conditions=react-server scripts/backfill-prices.ts",
     "check:sources": "tsx scripts/check-sources.ts",
+    "check:bingx": "tsx scripts/check-bingx.ts",
     "user:create": "tsx scripts/create-user.ts"
   },
   "dependencies": {

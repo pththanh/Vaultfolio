@@ -397,7 +397,7 @@ describe.skipIf(!url)("cashbook (database)", async () => {
     ).rejects.toThrow(/đã ẩn/);
     const quick = await c.loadQuickEntry(a.id);
     expect(quick.categories.some((x) => x.id === a.coffee)).toBe(false);
-    expect(quick.recent.expense[0]).toBe(a.food);
+    expect(quick.chips.expense[0]).toBe(a.food);
     const first = (await c.loadCategories(a.id)).filter(
       (x) => x.kind === "expense" && !x.parentId,
     );
@@ -407,6 +407,175 @@ describe.skipIf(!url)("cashbook (database)", async () => {
         (x) => x.kind === "expense" && !x.parentId,
       )[0].id,
     ).toBe(first[1].id);
+  });
+
+  it("pins categories ahead of recent ones, at most 10 per kind", async () => {
+    const p = await person("pin");
+    try {
+      await c.saveEntry(p.id, spend(p, { categoryId: p.food }));
+      await expect(c.setCategoryPinned(p.id, b.food, true)).rejects.toThrow();
+      await c.setCategoryPinned(p.id, p.coffee, true);
+      let quick = await c.loadQuickEntry(p.id);
+      expect(quick.chips.expense.slice(0, 2)).toEqual([p.coffee, p.food]);
+      expect(quick.chips.expense).toHaveLength(10);
+      expect(quick.categories.find((x) => x.id === p.coffee)?.pinned).toBe(
+        true,
+      );
+
+      const others = (await c.loadCategories(p.id)).filter(
+        (x) =>
+          x.kind === "expense" &&
+          !x.isSystem &&
+          ![p.coffee, p.food].includes(x.id),
+      );
+      for (const x of others.slice(0, 9))
+        await c.setCategoryPinned(p.id, x.id, true);
+      await expect(
+        c.setCategoryPinned(p.id, others[9].id, true),
+      ).rejects.toThrow(/tối đa 10/);
+      // Income has its own 10.
+      await c.setCategoryPinned(p.id, p.salary, true);
+      quick = await c.loadQuickEntry(p.id);
+      expect(quick.chips.expense).toEqual([
+        p.coffee,
+        ...others.slice(0, 9).map((x) => x.id),
+      ]);
+      expect(quick.chips.income[0]).toBe(p.salary);
+
+      // Hiding frees the slot.
+      await c.setCategoryArchived(p.id, p.coffee, true);
+      await c.setCategoryArchived(p.id, p.coffee, false);
+      await c.setCategoryPinned(p.id, others[9].id, true);
+      await expect(c.setCategoryPinned(p.id, p.coffee, true)).rejects.toThrow(
+        /tối đa 10/,
+      );
+      await c.setCategoryPinned(p.id, others[9].id, false);
+      await c.mergeCategory(p.id, others[0].id, p.food);
+      await c.setCategoryPinned(p.id, p.coffee, true);
+      await expect(
+        c.setCategoryPinned(p.id, others[0].id, true),
+      ).rejects.toThrow(/đã ẩn/);
+    } finally {
+      await db.delete(s.users).where(eq(s.users.id, p.id));
+    }
+  });
+
+  it("saves templates that fill the quick-entry form", async () => {
+    const t = await import("./templates");
+    const p = await person("tpl");
+    const save = async (raw: Record<string, string>) =>
+      t.saveTemplate(p.id, t.templateFormSchema.parse(raw));
+    const names = async () =>
+      (await c.loadQuickEntry(p.id)).templates.map((x) => x.name);
+    try {
+      await save({
+        name: "Cà phê",
+        type: "expense",
+        amount: "35k",
+        walletId: p.bank,
+        categoryId: p.coffee,
+        note: "Highlands",
+      });
+      // Amount may be left out; transfers can be templates too.
+      await save({
+        name: "Đi chợ",
+        type: "expense",
+        amount: "",
+        walletId: p.card,
+        categoryId: p.food,
+      });
+      await save({
+        name: "Nạp chứng khoán",
+        type: "transfer",
+        amount: "5tr",
+        from: `wallet:${p.bank}`,
+        to: `account:${p.broker}`,
+        fee: "",
+      });
+
+      const quick = await c.loadQuickEntry(p.id);
+      expect(quick.templates.map((x) => x.name)).toEqual([
+        "Cà phê",
+        "Đi chợ",
+        "Nạp chứng khoán",
+      ]);
+      expect(quick.templates[0].fill).toMatchObject({
+        type: "expense",
+        amount: "35.000",
+        walletId: p.bank,
+        categoryId: p.coffee,
+        note: "Highlands",
+      });
+      expect(quick.templates[1].fill.amount).toBe("");
+      expect(quick.templates[2].fill).toMatchObject({
+        type: "transfer",
+        from: `wallet:${p.bank}`,
+        to: `account:${p.broker}`,
+      });
+
+      const bad: [Record<string, string>, RegExp][] = [
+        [{ type: "expense", walletId: p.bank, categoryId: p.food }, /tên/],
+        [
+          {
+            name: "Cà phê",
+            type: "expense",
+            walletId: p.bank,
+            categoryId: p.food,
+          },
+          /Đã có mẫu/,
+        ],
+        [
+          { name: "X", type: "expense", walletId: b.bank, categoryId: p.food },
+          /Ví không tồn tại/,
+        ],
+        [
+          { name: "X", type: "income", walletId: p.bank, categoryId: p.food },
+          /không khớp/,
+        ],
+        [
+          {
+            name: "X",
+            type: "transfer",
+            from: `account:${p.broker}`,
+            to: `account:${p.broker}`,
+          },
+          /phải là ví/,
+        ],
+        [
+          {
+            name: "X",
+            type: "transfer",
+            from: `wallet:${p.bank}`,
+            to: `account:${b.broker}`,
+          },
+          /không tồn tại/,
+        ],
+      ];
+      for (const [raw, msg] of bad)
+        await expect(save(raw)).rejects.toThrow(msg);
+
+      const [coffee, market, invest] = quick.templates.map((x) => x.id);
+      await t.renameTemplate(p.id, market, "Chợ");
+      await expect(t.renameTemplate(p.id, market, "Cà phê")).rejects.toThrow(
+        /Đã có mẫu/,
+      );
+      await t.moveTemplate(p.id, invest, -1);
+      expect(await names()).toEqual(["Cà phê", "Nạp chứng khoán", "Chợ"]);
+      await expect(t.deleteTemplate(b.id, coffee)).rejects.toThrow();
+
+      // Merging the category carries the template along; hiding it hides the template.
+      await c.mergeCategory(p.id, p.coffee, p.food);
+      expect((await c.loadQuickEntry(p.id)).templates[0].fill).toMatchObject({
+        categoryId: p.food,
+      });
+      await c.setWalletArchived(p.id, p.card, true);
+      expect(await names()).toEqual(["Cà phê", "Nạp chứng khoán"]);
+      expect((await t.loadTemplates(p.id)).length).toBe(3);
+      await t.deleteTemplate(p.id, coffee);
+      expect(await names()).toEqual(["Nạp chứng khoán"]);
+    } finally {
+      await db.delete(s.users).where(eq(s.users.id, p.id));
+    }
   });
 
   it("sets, splits, copies and alerts on budgets", async () => {
