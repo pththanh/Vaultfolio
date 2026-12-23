@@ -254,6 +254,7 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 | 2026-12-12 | **Hạng mục ghim** trong form Ghi chép: mỗi loại (Chi/Thu) ghim tối đa 10 (`categories.pinned_at`, thứ tự theo lúc ghim). Hàng chip luôn có 10 ô: hạng mục ghim → hay dùng gần đây → hạng mục cấp 1 (`pickCategoryChips`). Ghim/bỏ ghim ở chế độ "Ghim" trong khung Tất cả hạng mục, áp dụng ngay. Ẩn hoặc gộp hạng mục thì tự bỏ ghim (kể cả hạng mục con khi ẩn cha) |
 | 2026-12-13 | **Mẫu ghi chép** (`entry_templates`): lưu cả form Ghi chép (chi/thu/chuyển khoản, số tiền có thể trống, ví/hạng mục/sự kiện/ghi chú/phí). Chạm chip mẫu chỉ **điền form**, không ghi ngay; ngày luôn là hôm nay. Tên mẫu không trùng. Mẫu trỏ tới ví/tài khoản/hạng mục đã lưu trữ hoặc ẩn thì ẩn khỏi form, vẫn hiện ở tab Mẫu để xoá; gộp hạng mục thì mẫu theo sang hạng mục đích; xoá ví/tài khoản thì xoá mẫu theo. Quản lý (đổi tên, sắp xếp, xoá) ở tab Thu chi → Mẫu |
 | 2026-12-24 | Neon: project `dark-shape-02073664` (ap-southeast-1, Postgres 18), liên kết bằng `neon init`. Thông tin kết nối production nằm trong `.env.neon` (`neon.ts` → `envFiles`), **không** để trong `.env.local` để dev/seed local không đụng production. Dữ liệu production khởi tạo bằng bản sao nguyên trạng DB local (`pg_dump` → `psql`, kể cả `drizzle.__drizzle_migrations` và tài khoản mẫu `owner@example.com`) |
+| 2026-12-24 | Deploy production: Vercel project `vaultfolio` (https://vaultfolio-topaz.vercel.app, `sin1`, gói Hobby). Biến môi trường chỉ đặt cho Production (Preview không được nối DB production); secret mới cho `AUTH_SECRET`/`CRON_SECRET`, bản `CRON_SECRET` để thử tay ở `.env.vercel` (gitignore). Fmarket gọi được từ `sin1` |
 
 ---
 
@@ -445,7 +446,7 @@ Sổ ghi chép và Ghi chép nhanh **thiết kế mobile-first** vì sẽ dùng 
 | Lịch sử NAV một quỹ | `POST https://api.fmarket.vn/res/product/get-nav-history` body `{"isAllData":0,"productId":68,"fromDate":"YYYYMMDD","toDate":"YYYYMMDD"}` (`isAllData:1` = toàn bộ) | `data[]`: `navDate` (yyyy-mm-dd), `nav`. Dùng cho backfill và để lấy **ngày NAV** thật |
 
 - Đã gọi thử từ trình duyệt ngày 24/11/2026: cả hai trả 200; NAV khớp CafeF (VMEEF 14.557,13, VCBF-AIF 10.092,94, kỳ 23/11).
-- Đã gọi thử từ **Node** trên máy local ngày 24/11/2026 (`npm run check:sources`): cả hai trả 200, header tối thiểu chỉ là `content-type: application/json`, không cần `Origin`/`Referer`. ⚠️ Chưa thử từ Vercel `sin1`.
+- Đã gọi thử từ **Node** trên máy local ngày 24/11/2026 (`npm run check:sources`): cả hai trả 200, header tối thiểu chỉ là `content-type: application/json`, không cần `Origin`/`Referer`. Đã gọi được từ Vercel `sin1` ngày 24/12/2026 (job `fund` ghi 16 NAV cho 2 quỹ).
 - 5 kỳ gần nhất (17–23/11) có `createdAt` lúc 16:09–16:47 giờ VN cùng ngày `navDate`, nhưng lúc chạy thử chiều tối 24/11 chưa có kỳ 24/11 → ❓ chưa rõ giờ đăng thật. Job đọc lại 10 ngày mỗi lần chạy nên kỳ đăng trễ vẫn được bù.
 - `GET /res/products/{id}` (không cần key) trả `productFeeList` gồm toán tử ranh giới và đơn vị `MONTH` của từng bậc phí bán: VMEEF `[0,12)`, `[12,24)`, `[24,∞)`; VCBF-AIF `[0,1]`, `(1,12]`, `(12,24]`, `(24,∞)`.
 - Lưu giá theo **`navDate`** chứ không theo ngày chạy job. Ngày không có NAV mới → định giá theo NAV gần nhất; nguồn lỗi hoặc quá 10 ngày không có NAV → cờ `stale` trên NAV cuối. Ngưỡng `needs_review` cho quỹ: **±10%**.
