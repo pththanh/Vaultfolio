@@ -45,6 +45,7 @@ Import the GitHub repo (framework: Next.js, defaults are fine). Before the first
 | `AUTH_SECRET` | a **new** value: `openssl rand -base64 32` (do not reuse the local one) |
 | `CRON_SECRET` | a new value: `openssl rand -hex 32` |
 | `DNSE_API_KEY`, `DNSE_API_SECRET` | from DNSE. This key pair can also trade, so keep it server-only (it is) |
+| `DNSE_OWNER_EMAIL` | the login whose DNSE orders are synced; required when there is more than one user |
 | `COINGECKO_API_KEY` | CoinGecko Demo key |
 | `FINHAY_API_KEY` | later, when you have it |
 | `BINGX_API_KEY`, `BINGX_API_SECRET` | optional. Create the key with **Read** permission only (docs/BINGX.md) |
