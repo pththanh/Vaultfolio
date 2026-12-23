@@ -9,6 +9,7 @@ const TABS = [
   ["/admin/cashbook/reports", "Báo cáo"],
   ["/admin/cashbook/debts", "Vay nợ"],
   ["/admin/cashbook/recurring", "Định kỳ"],
+  ["/admin/cashbook/templates", "Mẫu"],
   ["/admin/cashbook/events", "Sự kiện"],
 ] as const;
 

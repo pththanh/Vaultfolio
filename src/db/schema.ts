@@ -385,6 +385,8 @@ export const categories = pgTable(
     sortOrder: integer().notNull().default(0),
     /** Used by the app itself ("Phí ngân hàng"): cannot be renamed, hidden or merged away. */
     isSystem: boolean().notNull().default(false),
+    /** Pinned to the quick-entry chips, in pin order; at most MAX_PINNED per kind. */
+    pinnedAt: timestamp({ withTimezone: true }),
     archivedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -551,6 +553,54 @@ export const cashEntries = pgTable(
   ],
 );
 
+/** Saved quick-entry form ("Mẫu"): fills the form, never posts by itself. */
+export const entryTemplates = pgTable(
+  "entry_templates",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: ownerId(),
+    name: text().notNull(),
+    type: entryTypeEnum().notNull(),
+    /** null = typed each time. */
+    amount: money(),
+    /** The wallet of an expense / income, or where a transfer starts. */
+    walletId: uuid().references(() => wallets.id, { onDelete: "cascade" }),
+    fromAccountId: uuid().references(() => accounts.id, {
+      onDelete: "cascade",
+    }),
+    toWalletId: uuid().references(() => wallets.id, { onDelete: "cascade" }),
+    toAccountId: uuid().references(() => accounts.id, { onDelete: "cascade" }),
+    categoryId: uuid().references(() => categories.id, {
+      onDelete: "cascade",
+    }),
+    eventId: uuid().references(() => events.id, { onDelete: "set null" }),
+    fee: money(),
+    note: text(),
+    excludeFromReport: boolean().notNull().default(false),
+    sortOrder: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.userId, t.name),
+    check(
+      "entry_templates_shape",
+      sql`case ${t.type}
+        when 'transfer' then ${t.categoryId} is null
+          and num_nonnulls(${t.walletId}, ${t.fromAccountId}) = 1
+          and num_nonnulls(${t.toWalletId}, ${t.toAccountId}) = 1
+        when 'expense' then ${t.categoryId} is not null and ${t.walletId} is not null
+          and num_nonnulls(${t.fromAccountId}, ${t.toWalletId}, ${t.toAccountId}, ${t.fee}) = 0
+        when 'income' then ${t.categoryId} is not null and ${t.walletId} is not null
+          and num_nonnulls(${t.fromAccountId}, ${t.toWalletId}, ${t.toAccountId}, ${t.fee}) = 0
+        else false end`,
+    ),
+    check(
+      "entry_templates_amounts",
+      sql`coalesce(${t.amount}, 1) > 0 and coalesce(${t.fee}, 1) > 0`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type Instrument = typeof instruments.$inferSelect;
@@ -562,3 +612,4 @@ export type Wallet = typeof wallets.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type CashEntry = typeof cashEntries.$inferSelect;
 export type Debt = typeof debts.$inferSelect;
+export type EntryTemplate = typeof entryTemplates.$inferSelect;

@@ -56,9 +56,13 @@ export interface FormState {
 
 const NEW_ACCOUNT = "__new";
 
+// Fields the form hides (tax outside sales, quantity on standalone fees) are
+// absent from FormData, so treat missing as empty.
 const viQty = z
   .string()
   .trim()
+  .optional()
+  .default("")
   .transform((v, ctx) => {
     if (!v) return 0n;
     try {
@@ -72,6 +76,8 @@ const viQty = z
 const viMoneyOpt = z
   .string()
   .trim()
+  .optional()
+  .default("")
   .transform((v, ctx) => {
     if (!v) return null;
     try {

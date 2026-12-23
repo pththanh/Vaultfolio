@@ -18,6 +18,7 @@ import {
   saveWallet,
   setAccountCash,
   setCategoryArchived,
+  setCategoryPinned,
   setDefaultWallet,
   setWalletArchived,
   walletFormSchema,
@@ -54,6 +55,13 @@ import {
   setRuleActive,
 } from "@/server/recurring";
 import { LedgerError } from "@/server/ledger";
+import {
+  deleteTemplate,
+  moveTemplate,
+  renameTemplate,
+  saveTemplate,
+  templateFormSchema,
+} from "@/server/templates";
 import { requireUser } from "@/server/session";
 import type { FormState } from "../transactions/actions";
 
@@ -174,6 +182,16 @@ export async function archiveCategoryAction(
   return run(async (userId) => {
     await setCategoryArchived(userId, id, archived);
     return archived ? "Đã ẩn hạng mục" : "Đã hiện hạng mục";
+  });
+}
+
+export async function pinCategoryAction(
+  id: string,
+  pinned: boolean,
+): Promise<FormState> {
+  return run(async (userId) => {
+    await setCategoryPinned(userId, id, pinned);
+    return pinned ? "Đã ghim hạng mục" : "Đã bỏ ghim";
   });
 }
 
@@ -380,5 +398,43 @@ export async function deleteEventAction(id: string): Promise<FormState> {
   return run(async (userId) => {
     await deleteEvent(userId, id);
     return "Đã xoá sự kiện";
+  });
+}
+
+export async function saveTemplateAction(
+  _prev: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  return run(async (userId) => {
+    const form = templateFormSchema.parse(fields(fd));
+    await saveTemplate(userId, form);
+    return `Đã lưu mẫu "${form.name}"`;
+  });
+}
+
+export async function renameTemplateAction(
+  id: string,
+  name: string,
+): Promise<FormState> {
+  return run(async (userId) => {
+    await renameTemplate(userId, id, name);
+    return "Đã đổi tên mẫu";
+  });
+}
+
+export async function moveTemplateAction(
+  id: string,
+  up: boolean,
+): Promise<FormState> {
+  return run(async (userId) => {
+    await moveTemplate(userId, id, up ? -1 : 1);
+    return "Đã đổi thứ tự";
+  });
+}
+
+export async function deleteTemplateAction(id: string): Promise<FormState> {
+  return run(async (userId) => {
+    await deleteTemplate(userId, id);
+    return "Đã xoá mẫu";
   });
 }

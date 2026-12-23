@@ -36,6 +36,20 @@
       "when": 1795536814183,
       "tag": "0004_bingx",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797092382836,
+      "tag": "0005_pinned_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797094995951,
+      "tag": "0006_entry_templates",
+      "breakpoints": true
     }
   ]
 }

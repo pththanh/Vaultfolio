@@ -11,7 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { saveEntryAction } from "@/app/admin/cashbook/actions";
+import {
+  pinCategoryAction,
+  saveEntryAction,
+  saveTemplateAction,
+} from "@/app/admin/cashbook/actions";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +27,10 @@ import { Field, inputClass, selectClass } from "@/components/vf/form";
 import { Segmented } from "@/components/vf/segmented";
 import { buttonClass } from "@/components/vf/ui";
 import { useFormAction } from "@/components/vf/use-form-action";
+import { useRun } from "@/components/vf/use-run";
+import { MAX_PINNED } from "@/lib/calc/cashbook/chips";
 import { parseAmount } from "@/lib/calc/cashbook/parse-amount";
+import type { TemplateFill } from "@/lib/calc/cashbook/templates";
 import { formatVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { QuickEntryData } from "@/server/cashbook";
@@ -215,23 +222,48 @@ function EntryForm({
     amountRef.current?.focus();
   };
 
+  /** Everything but the id and date, shared by entries and templates. */
+  const values = (): Record<string, string> => ({
+    type: kind,
+    amount,
+    note,
+    ...(kind === "transfer"
+      ? { from, to, fee: from.startsWith("wallet:") ? fee : "" }
+      : { walletId, categoryId: selected, eventId }),
+    ...(kind !== "transfer" && excluded ? { excludeFromReport: "on" } : {}),
+  });
+
   const submit = (stay: boolean) => {
     keepOpen.current = stay;
-    const fd = new FormData();
-    const values: Record<string, string> = {
+    const fd = toFormData({
+      ...values(),
       id: initial?.id ?? "",
-      type: kind,
-      amount,
       occurredOn: date,
-      note,
-      ...(kind === "transfer"
-        ? { from, to, fee: from.startsWith("wallet:") ? fee : "" }
-        : { walletId, categoryId: selected, eventId }),
-      ...(kind !== "transfer" && excluded ? { excludeFromReport: "on" } : {}),
-    };
-    for (const [k, v] of Object.entries(values)) fd.set(k, v);
+    });
     startTransition(() => action(fd));
   };
+
+  const applyTemplate = (fill: TemplateFill) => {
+    setKind(fill.type);
+    setAmount(fill.amount);
+    setNote(fill.note);
+    if (fill.type === "transfer") {
+      setFrom(fill.from);
+      setTo(fill.to);
+      setFee(fill.fee);
+    } else {
+      setWalletId(fill.walletId);
+      setCategory((c) => ({ ...c, [fill.type]: fill.categoryId }));
+      setEventId(fill.eventId);
+      setExcluded(fill.excludeFromReport);
+    }
+    if (!fill.amount) amountRef.current?.focus();
+  };
+  const templateName =
+    note.trim().slice(0, 60) ||
+    (kind === "transfer"
+      ? "Chuyển khoản"
+      : (data.categories.find((c) => c.id === selected)?.name ?? ""));
 
   return (
     <form
@@ -248,6 +280,13 @@ function EntryForm({
         onChange={setKind}
         buttonClassName="min-h-11 flex-1 px-1 whitespace-nowrap"
       />
+      {!initial?.id && data.templates.length > 0 && (
+        <TemplatePicker
+          templates={data.templates}
+          onPick={applyTemplate}
+          onManage={onDone}
+        />
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label
@@ -423,6 +462,13 @@ function EntryForm({
         </label>
       )}
 
+      <SaveTemplate
+        key={kind}
+        suggested={templateName}
+        hasAmount={amount.trim() !== ""}
+        values={values}
+      />
+
       <div className="sticky bottom-0 -mx-5 flex gap-2.5 border-t border-line-soft bg-surface px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
         <button
           type="submit"
@@ -443,6 +489,164 @@ function EntryForm({
         )}
       </div>
     </form>
+  );
+}
+
+function toFormData(values: Record<string, string>) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(values)) fd.set(k, v);
+  return fd;
+}
+
+function TemplatePicker({
+  templates,
+  onPick,
+  onManage,
+}: {
+  templates: QuickEntryData["templates"];
+  onPick: (fill: TemplateFill) => void;
+  onManage: () => void;
+}) {
+  const [picked, setPicked] = useState("");
+  return (
+    <div role="group" aria-label="Mẫu" className="flex min-w-0 flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <span className="text-[13px] font-semibold text-ink-2">Mẫu</span>
+        <Link
+          href="/admin/cashbook/templates"
+          onClick={onManage}
+          className="inline-flex min-h-11 items-center px-2 text-[13px] font-semibold text-brand no-underline"
+        >
+          Quản lý
+        </Link>
+      </div>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {templates.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={t.id === picked}
+            onClick={() => {
+              setPicked(t.id);
+              onPick(t.fill);
+            }}
+            className={cn(
+              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap",
+              t.id === picked
+                ? "border-brand bg-brand-soft text-brand-ink"
+                : "border-field bg-surface text-ink-2 hover:bg-chip",
+            )}
+          >
+            <span aria-hidden="true">{t.icon}</span>
+            {t.name}
+            {t.fill.amount && (
+              <span className="font-normal text-subtle num">
+                {t.fill.amount}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Saves the current form as a template; not a nested form, so Enter is handled here. */
+function SaveTemplate({
+  suggested,
+  hasAmount,
+  values,
+}: {
+  suggested: string;
+  hasAmount: boolean;
+  values: () => Record<string, string>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [withAmount, setWithAmount] = useState(true);
+  const [, action, pending] = useFormAction(saveTemplateAction, () =>
+    setOpen(false),
+  );
+  const save = () => {
+    const v = values();
+    const fd = toFormData({
+      ...v,
+      name,
+      amount: withAmount ? v.amount : "",
+    });
+    startTransition(() => action(fd));
+  };
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setName(suggested);
+          setOpen(true);
+        }}
+        className="-mt-2 inline-flex min-h-11 items-center self-start px-0 text-[13px] font-semibold text-brand"
+      >
+        ☆ Lưu làm mẫu
+      </button>
+    );
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-well p-3">
+      <label
+        htmlFor="qe-template-name"
+        className="text-[13px] font-semibold text-ink-2"
+      >
+        Tên mẫu
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="qe-template-name"
+          value={name}
+          maxLength={60}
+          autoFocus
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            save();
+          }}
+          placeholder="Cà phê sáng, Tiền nhà…"
+          className={cn(inputClass, "min-w-0 flex-1")}
+        />
+        <button
+          type="button"
+          disabled={pending}
+          onClick={save}
+          className={buttonClass("primary")}
+        >
+          {pending ? "Đang lưu…" : "Lưu mẫu"}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {hasAmount ? (
+          <label className="flex min-h-11 items-center gap-2.5 text-sm text-ink-2">
+            <input
+              type="checkbox"
+              checked={withAmount}
+              onChange={(e) => setWithAmount(e.target.checked)}
+              className="size-5 accent-brand"
+            />
+            Lưu cả số tiền
+          </label>
+        ) : (
+          <span className="text-[13px] text-subtle">
+            Không có số tiền: mỗi lần dùng sẽ nhập lại
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="min-h-11 px-2 text-[13px] font-semibold text-subtle"
+        >
+          Huỷ
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -504,52 +708,99 @@ function CategoryPicker({
   onChange: (id: string) => void;
 }) {
   const [all, setAll] = useState(false);
+  const [pinning, setPinning] = useState(false);
+  const [run, busy] = useRun();
   const cats = data.categories.filter((c) => c.kind === kind);
   const byId = new Map(cats.map((c) => [c.id, c]));
-  const recent = data.recent[kind].flatMap((id) => byId.get(id) ?? []);
+  const shown = data.chips[kind].flatMap((id) => byId.get(id) ?? []);
   const selected = byId.get(value);
   const chips =
-    selected && !recent.includes(selected) ? [selected, ...recent] : recent;
+    selected && !shown.includes(selected) ? [selected, ...shown] : shown;
+  const pinnedCount = cats.filter((c) => c.pinned).length;
+  const pinMode = all && pinning;
 
-  const chip = (c: { id: string; name: string; icon: string }) => (
-    <button
-      key={c.id}
-      type="button"
-      aria-pressed={c.id === value}
-      onClick={() => onChange(c.id)}
-      className={cn(
-        "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold",
-        c.id === value
-          ? "border-brand bg-brand-soft text-brand-ink"
-          : "border-field bg-surface text-ink-2 hover:bg-chip",
-      )}
-    >
-      <span aria-hidden="true">{c.icon}</span>
-      {c.name}
-    </button>
-  );
+  const chip = (c: QuickEntryData["categories"][number]) => {
+    const on = pinMode ? c.pinned : c.id === value;
+    return (
+      <button
+        key={c.id}
+        type="button"
+        aria-pressed={on}
+        disabled={pinMode && (busy || (!c.pinned && pinnedCount >= MAX_PINNED))}
+        onClick={() =>
+          pinMode
+            ? run(() => pinCategoryAction(c.id, !c.pinned))
+            : onChange(c.id)
+        }
+        className={cn(
+          "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold disabled:opacity-50",
+          on
+            ? "border-brand bg-brand-soft text-brand-ink"
+            : "border-field bg-surface text-ink-2 hover:bg-chip",
+        )}
+      >
+        <span aria-hidden="true">{c.icon}</span>
+        {c.name}
+        {pinMode ? (
+          <span aria-hidden="true">{c.pinned ? "★" : "☆"}</span>
+        ) : (
+          c.pinned && (
+            <span className="text-[11px]">
+              <span aria-hidden="true">📌</span>
+              <span className="sr-only">(đã ghim)</span>
+            </span>
+          )
+        )}
+      </button>
+    );
+  };
 
   return (
     <div role="group" aria-label="Hạng mục" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-semibold text-ink-2">Hạng mục</span>
-        <button
-          type="button"
-          onClick={() => setAll((v) => !v)}
-          aria-expanded={all}
-          className="min-h-11 px-2 text-[13px] font-semibold text-brand"
-        >
-          {all ? "Thu gọn" : "Tất cả hạng mục"}
-        </button>
+        <div className="flex">
+          {all && (
+            <button
+              type="button"
+              onClick={() => setPinning((v) => !v)}
+              aria-pressed={pinning}
+              className={cn(
+                "min-h-11 px-2 text-[13px] font-semibold num",
+                pinning ? "text-brand-ink" : "text-brand",
+              )}
+            >
+              {pinning ? "Xong" : `Ghim (${pinnedCount}/${MAX_PINNED})`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setAll((v) => !v);
+              setPinning(false);
+            }}
+            aria-expanded={all}
+            className="min-h-11 px-2 text-[13px] font-semibold text-brand"
+          >
+            {all ? "Thu gọn" : "Tất cả hạng mục"}
+          </button>
+        </div>
       </div>
       {!all && (
         <div className="flex flex-wrap gap-2">
           {extra &&
             extra.id === value &&
             !selected &&
-            chip({ ...extra, icon: "•" })}
+            chip({ ...extra, kind, parentId: null, icon: "•", pinned: false })}
           {chips.map(chip)}
         </div>
+      )}
+      {pinMode && (
+        <p className="m-0 text-[13px] text-subtle num" aria-live="polite">
+          {pinnedCount >= MAX_PINNED
+            ? `Đã ghim tối đa ${MAX_PINNED} hạng mục, bỏ bớt để ghim thêm.`
+            : `Chạm để ghim. Hạng mục ghim luôn hiện đầu tiên; còn trống thì hiện hạng mục hay dùng.`}
+        </p>
       )}
       {all && (
         <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-lg bg-well p-3">

@@ -18,6 +18,7 @@ import {
   cashEntries,
   categories,
   debts,
+  entryTemplates,
   events,
   recurringRules,
   userSettings,
@@ -30,7 +31,9 @@ import {
   type Wallet,
 } from "@/db/schema";
 import { walletBalance } from "@/lib/calc/cashbook/balance";
+import { MAX_PINNED, pickCategoryChips } from "@/lib/calc/cashbook/chips";
 import { BANK_FEE_CATEGORY } from "@/lib/calc/cashbook/default-categories";
+import { templateFill, type TemplateFill } from "@/lib/calc/cashbook/templates";
 import {
   CATEGORY_KINDS,
   WALLET_TYPES,
@@ -233,7 +236,7 @@ export function assertNotFuture(date: string) {
 // ——— Entries ————————————————————————————————————————————————
 
 /** "wallet:<id>" or "account:<id>" */
-const endpoint = z
+export const endpoint = z
   .string()
   .regex(/^(wallet|account):[0-9a-f-]{36}$/, "Chọn ví nguồn và ví đích")
   .transform((v) => {
@@ -728,6 +731,49 @@ export async function setCategoryArchived(
       .update(categories)
       .set({ archivedAt: archived ? new Date() : null })
       .where(eq(categories.id, id));
+    // Subcategories of a hidden parent cannot be picked either.
+    if (archived)
+      await tx
+        .update(categories)
+        .set({ pinnedAt: null })
+        .where(or(eq(categories.id, id), eq(categories.parentId, id)));
+  });
+}
+
+export async function setCategoryPinned(
+  userId: string,
+  id: string,
+  pinned: boolean,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const c = await getOwnedCategory(tx, userId, id);
+    if (!pinned) {
+      await tx
+        .update(categories)
+        .set({ pinnedAt: null })
+        .where(eq(categories.id, id));
+      return;
+    }
+    if (c.pinnedAt) return;
+    if (c.archivedAt) throw new LedgerError("Hạng mục đã ẩn");
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.userId, userId),
+          eq(categories.kind, c.kind),
+          isNotNull(categories.pinnedAt),
+        ),
+      );
+    if (n >= MAX_PINNED)
+      throw new LedgerError(
+        `Đã ghim tối đa ${MAX_PINNED} hạng mục, bỏ bớt để ghim thêm`,
+      );
+    await tx
+      .update(categories)
+      .set({ pinnedAt: new Date() })
+      .where(eq(categories.id, id));
   });
 }
 
@@ -811,10 +857,14 @@ export async function mergeCategory(
           ),
         );
       // A hidden category has nothing left to limit.
+      await tx
+        .update(entryTemplates)
+        .set({ categoryId: to.id })
+        .where(eq(entryTemplates.categoryId, c.id));
       await tx.delete(budgets).where(eq(budgets.categoryId, c.id));
       await tx
         .update(categories)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: new Date(), pinnedAt: null })
         .where(eq(categories.id, c.id));
     }
     return moved;
@@ -967,9 +1017,13 @@ export interface QuickEntryData {
     parentId: string | null;
     name: string;
     icon: string;
+    pinned: boolean;
   }[];
   events: { id: string; name: string }[];
-  recent: Record<Category["kind"], string[]>;
+  /** Category ids shown as chips: pinned, then recent, then top-level. */
+  chips: Record<Category["kind"], string[]>;
+  /** Saved forms ("Mẫu") whose wallets and categories are still usable. */
+  templates: { id: string; name: string; icon: string; fill: TemplateFill }[];
   defaultWalletId: string | null;
 }
 
@@ -980,82 +1034,122 @@ function monthAgo() {
 }
 
 export async function loadQuickEntry(userId: string): Promise<QuickEntryData> {
-  const [walletRows, cats, accts, fixedDefault, recentRows, last, eventRows] =
-    await Promise.all([
-      db
-        .select()
-        .from(wallets)
-        .where(eq(wallets.userId, userId))
-        .orderBy(asc(wallets.sortOrder), asc(wallets.createdAt)),
-      loadCategories(userId),
-      db.select().from(accounts).where(eq(accounts.userId, userId)),
-      getDefaultWalletId(userId),
-      db
-        .select({
-          id: cashEntries.categoryId,
-          used: sql`max(${cashEntries.createdAt})`,
-        })
-        .from(cashEntries)
-        .where(
-          and(
-            eq(cashEntries.userId, userId),
-            isNotNull(cashEntries.categoryId),
-            // Fees follow their transfer; nobody picks them.
-            isNull(cashEntries.parentEntryId),
-          ),
-        )
-        .groupBy(cashEntries.categoryId)
-        .orderBy(sql`2 desc`, sql`max(${cashEntries.occurredOn}) desc`),
-      db
-        .select({ id: cashEntries.walletId })
-        .from(cashEntries)
-        .where(eq(cashEntries.userId, userId))
-        .orderBy(desc(cashEntries.createdAt), desc(cashEntries.occurredOn))
-        .limit(1),
-      loadEvents(userId),
-    ]);
+  const [
+    walletRows,
+    cats,
+    accts,
+    fixedDefault,
+    recentRows,
+    last,
+    eventRows,
+    templateRows,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(wallets)
+      .where(eq(wallets.userId, userId))
+      .orderBy(asc(wallets.sortOrder), asc(wallets.createdAt)),
+    loadCategories(userId),
+    db.select().from(accounts).where(eq(accounts.userId, userId)),
+    getDefaultWalletId(userId),
+    db
+      .select({
+        id: cashEntries.categoryId,
+        used: sql`max(${cashEntries.createdAt})`,
+      })
+      .from(cashEntries)
+      .where(
+        and(
+          eq(cashEntries.userId, userId),
+          isNotNull(cashEntries.categoryId),
+          // Fees follow their transfer; nobody picks them.
+          isNull(cashEntries.parentEntryId),
+        ),
+      )
+      .groupBy(cashEntries.categoryId)
+      .orderBy(sql`2 desc`, sql`max(${cashEntries.occurredOn}) desc`),
+    db
+      .select({ id: cashEntries.walletId })
+      .from(cashEntries)
+      .where(eq(cashEntries.userId, userId))
+      .orderBy(desc(cashEntries.createdAt), desc(cashEntries.occurredOn))
+      .limit(1),
+    loadEvents(userId),
+    db
+      .select()
+      .from(entryTemplates)
+      .where(eq(entryTemplates.userId, userId))
+      .orderBy(asc(entryTemplates.sortOrder), asc(entryTemplates.createdAt)),
+  ]);
   const active = walletRows.filter((w) => !w.archivedAt);
   const byId = new Map(cats.map((c) => [c.id, c]));
   const usable = cats.filter(
     (c) => !c.archivedAt && (!c.parentId || !byId.get(c.parentId)?.archivedAt),
   );
   const usableIds = new Set(usable.map((c) => c.id));
-  const recent = { expense: [] as string[], income: [] as string[] };
-  for (const r of recentRows) {
-    const c = r.id && usableIds.has(r.id) ? byId.get(r.id) : undefined;
-    if (c && recent[c.kind].length < 6) recent[c.kind].push(c.id);
-  }
-  // Before any history exists, offer the first top-level categories.
-  for (const kind of CATEGORY_KINDS)
-    for (const c of usable)
-      if (
-        c.kind === kind &&
-        !c.parentId &&
-        recent[kind].length < 6 &&
-        !recent[kind].includes(c.id)
-      )
-        recent[kind].push(c.id);
+  const recentIds = recentRows.flatMap((r) =>
+    r.id && usableIds.has(r.id) ? [r.id] : [],
+  );
+  const ofKind = (kind: Category["kind"], ids: string[]) =>
+    ids.filter((id) => byId.get(id)?.kind === kind);
+  const pinnedIds = usable
+    .filter((c) => c.pinnedAt)
+    .sort((x, y) => x.pinnedAt!.getTime() - y.pinnedAt!.getTime())
+    .map((c) => c.id);
+  const chips = Object.fromEntries(
+    CATEGORY_KINDS.map((kind) => [
+      kind,
+      pickCategoryChips({
+        pinned: ofKind(kind, pinnedIds),
+        recent: ofKind(kind, recentIds),
+        // Before any history exists, offer the first top-level categories.
+        fallback: usable
+          .filter((c) => c.kind === kind && !c.parentId)
+          .map((c) => c.id),
+      }),
+    ]),
+  ) as QuickEntryData["chips"];
 
   const isActive = (id: string | null | undefined) =>
     active.some((w) => w.id === id);
+  const categoryList = usable.map((c) => ({
+    id: c.id,
+    kind: c.kind,
+    parentId: c.parentId,
+    name: c.name,
+    icon: c.icon ?? (c.parentId ? byId.get(c.parentId)?.icon : null) ?? "•",
+    pinned: c.pinnedAt !== null,
+  }));
+  const offeredAccounts = accts.filter((a) => a.type !== "bank");
+  // Events over for more than a month stop being offered.
+  const offeredEvents = eventRows.filter(
+    (e) => !e.endOn || e.endOn >= monthAgo(),
+  );
+  const ok = {
+    wallets: new Set(active.map((w) => w.id)),
+    accounts: new Set(offeredAccounts.map((a) => a.id)),
+    categories: usableIds,
+    events: new Set(offeredEvents.map((e) => e.id)),
+  };
+  const iconOf = new Map(categoryList.map((c) => [c.id, c.icon]));
   return {
     today: todayVN(),
     wallets: active.map((w) => ({ id: w.id, name: w.name, type: w.type })),
-    accounts: accts
-      .filter((a) => a.type !== "bank")
-      .map((a) => ({ id: a.id, name: a.name, tracked: a.cashFrom !== null })),
-    categories: usable.map((c) => ({
-      id: c.id,
-      kind: c.kind,
-      parentId: c.parentId,
-      name: c.name,
-      icon: c.icon ?? (c.parentId ? byId.get(c.parentId)?.icon : null) ?? "•",
+    accounts: offeredAccounts.map((a) => ({
+      id: a.id,
+      name: a.name,
+      tracked: a.cashFrom !== null,
     })),
-    // Events over for more than a month stop being offered.
-    events: eventRows
-      .filter((e) => !e.endOn || e.endOn >= monthAgo())
-      .map((e) => ({ id: e.id, name: e.name })),
-    recent,
+    categories: categoryList,
+    events: offeredEvents.map((e) => ({ id: e.id, name: e.name })),
+    chips,
+    templates: templateRows.flatMap((t) => {
+      const fill = templateFill(t, ok);
+      if (!fill) return [];
+      const icon =
+        fill.type === "transfer" ? "⇄" : (iconOf.get(fill.categoryId) ?? "•");
+      return [{ id: t.id, name: t.name, icon, fill }];
+    }),
     defaultWalletId:
       [fixedDefault, last[0]?.id, active[0]?.id].find(isActive) ?? null,
   };
