@@ -8,21 +8,30 @@ export function PeriodNav({
   unit = "Tháng",
 }: {
   label: string;
-  prev: string;
   /** null = disabled. */
+  prev: string | null;
   next: string | null;
   unit?: string;
 }) {
   const cls = "min-w-11 px-0";
   return (
     <div className="flex items-center justify-between gap-2 sm:justify-start">
-      <Link
-        href={prev}
-        aria-label={`${unit} trước`}
-        className={buttonClass("outline", cls)}
-      >
-        ‹
-      </Link>
+      {prev ? (
+        <Link
+          href={prev}
+          aria-label={`${unit} trước`}
+          className={buttonClass("outline", cls)}
+        >
+          ‹
+        </Link>
+      ) : (
+        <span
+          aria-hidden="true"
+          className={buttonClass("outline", `${cls} opacity-40`)}
+        >
+          ‹
+        </span>
+      )}
       <span className="min-w-36 text-center text-base font-semibold num">
         {label}
       </span>

@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhật ký</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#16181D;background:#F4F5F2}
+a{color:#2547B8}a:hover{color:#1A3489}
+.num{font-variant-numeric:tabular-nums}
+.jr-overlay{align-items:center}
+@media (max-width: 640px){.jr-overlay{align-items:flex-end;padding:0 !important}.jr-sheet{max-width:none !important;border-radius:16px 16px 0 0 !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F5F2; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16181D">
+
+  <nav aria-label="Điều hướng chính" style="flex: 1 1 220px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E5E0; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 24px">
+      <div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 8px; background: #16181D; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px">V</div>
+      <span style="font-weight: 700; font-size: 17px">Vaultfolio</span>
+    </div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #3F4550; font-weight: 500; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+      Tổng quan</a>
+    <a href="Portfolio.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #3F4550; font-weight: 500; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+      Danh mục</a>
+    <a href="Transactions.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #3F4550; font-weight: 500; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16"></path><path d="M3 8l4-4 4 4"></path><path d="M17 20V4"></path><path d="M21 16l-4 4-4-4"></path></svg>
+      Giao dịch</a>
+    <a href="Savings.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #3F4550; font-weight: 500; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"></path><path d="M5 10v9h14v-9"></path><path d="M9 19v-5h6v5"></path></svg>
+      Tiết kiệm</a>
+    <a href="Journal.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #EEF1FB; color: #1A3489; font-weight: 600; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path><path d="M8 7h8"></path></svg>
+      Nhật ký</a>
+    <a href="Prices.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #3F4550; font-weight: 500; font-size: 14px; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>
+      Giá &amp; dữ liệu</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Nhật ký</h1>
+        <p style="margin: 0; font-size: 14px; color: #5B6270">Mỗi ngày một chấm: hôm nay bạn thấy thế nào, và vì sao</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <span role="status" style="font-size: 13px; color: #0B5E37; font-weight: 600">{{ toast }}</span>
+        <button type="button" onClick="{{ openToday }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #16181D; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
+          Hôm nay của bạn</button>
+      </div>
+    </header>
+
+    <section aria-labelledby="journal-year" style="background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 14px; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <button type="button" aria-label="Năm trước" onClick="{{ prevYear }}" disabled="{{ prevYearOff }}" style="width: 44px; height: 44px; border: 1px solid #D5D8D1; border-radius: 8px; background: #FFFFFF; color: #16181D; cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+          </button>
+          <h2 id="journal-year" class="num" style="margin: 0; font-size: 20px; font-weight: 700; min-width: 80px; text-align: center">{{ year }}</h2>
+          <button type="button" aria-label="Năm sau" onClick="{{ nextYear }}" disabled="{{ nextYearOff }}" style="width: 44px; height: 44px; border: 1px solid #D5D8D1; border-radius: 8px; background: #FFFFFF; color: #16181D; cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+        <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #F4F5F2; font-size: 13px">
+              <span aria-hidden="true" style="{{ s.dot }}"></span>
+              <dt style="color: #3F4550">{{ s.label }}</dt>
+              <dd class="num" style="margin: 0; font-weight: 700">{{ s.value }}</dd>
+            </div>
+          </sc-for>
+        </dl>
+      </div>
+
+      <div style="overflow-x: auto">
+        <div role="group" aria-label="Lịch cảm xúc theo ngày, bấm vào một ngày để viết nhật ký" style="display: flex; flex-direction: column; gap: 2px; min-width: 970px">
+          <div aria-hidden="true" style="display: flex; align-items: center">
+            <span style="width: 40px; flex: 0 0 auto"></span>
+            <sc-for list="{{ colHeads }}" as="h" hint-placeholder-count="31">
+              <span class="num" style="width: 30px; flex: 0 0 auto; text-align: center; font-size: 11px; color: #5B6270">{{ h.label }}</span>
+            </sc-for>
+          </div>
+          <sc-for list="{{ months }}" as="m" hint-placeholder-count="12">
+            <div style="display: flex; align-items: center">
+              <span style="width: 40px; flex: 0 0 auto; font-size: 13px; font-weight: 600; color: #5B6270">{{ m.label }}</span>
+              <sc-for list="{{ m.days }}" as="d" hint-placeholder-count="30">
+                <button type="button" aria-label="{{ d.aria }}" disabled="{{ d.disabled }}" onClick="{{ d.pick }}" style="{{ d.btn }}"><span aria-hidden="true" style="{{ d.dot }}"></span></button>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid #F0F1EE">
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: #3F4550">
+          <sc-for list="{{ legend }}" as="l" hint-placeholder-count="6">
+            <li style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="{{ l.dot }}"></span>{{ l.label }}</li>
+          </sc-for>
+        </ul>
+        <span class="num" style="font-size: 13px; color: #5B6270">{{ todayLabel }}</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="recent-title" style="background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 14px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px">
+      <h2 id="recent-title" style="margin: 0 0 8px; font-size: 16px; font-weight: 600">Ghi chú gần đây</h2>
+      <sc-for list="{{ recent }}" as="n" hint-placeholder-count="5">
+        <button type="button" onClick="{{ n.pick }}" style="display: flex; align-items: flex-start; gap: 16px; width: 100%; min-height: 44px; padding: 12px 8px; border: 0; border-top: 1px solid #F0F1EE; background: transparent; font: inherit; color: #16181D; text-align: left; cursor: pointer">
+          <span aria-hidden="true" style="{{ n.dot }}"></span>
+          <span style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 2px">
+            <span class="num" style="font-size: 14px; font-weight: 600">{{ n.date }}</span>
+            <span style="font-size: 12px; color: #5B6270">{{ n.weekday }}</span>
+          </span>
+          <span style="flex: 1 1 auto; min-width: 0; font-size: 14px; color: #3F4550; line-height: 1.5">{{ n.text }}</span>
+          <span style="flex: 0 0 auto; font-size: 13px; font-weight: 600; color: #2547B8">Mở</span>
+        </button>
+      </sc-for>
+      <sc-if value="{{ noRecent }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 12px 8px; font-size: 14px; color: #5B6270">Chưa có ghi chú nào trong năm này.</p>
+      </sc-if>
+    </section>
+  </main>
+
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+    <div class="jr-overlay" onClick="{{ backdrop }}" style="position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(22, 24, 29, 0.45)">
+      <div class="jr-sheet" role="dialog" aria-modal="true" aria-labelledby="jr-title" onKeyDown="{{ onKey }}" style="width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 64px rgba(22, 24, 29, 0.25)">
+
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 13px; color: #5B6270; font-weight: 500">{{ dlg.weekday }}</span>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <h2 id="jr-title" class="num" style="margin: 0; font-size: 22px; font-weight: 700">{{ dlg.date }}</h2>
+              <sc-if value="{{ dlg.isToday }}" hint-placeholder-val="{{ true }}">
+                <span style="font-size: 12px; font-weight: 600; color: #1A3489; background: #EEF1FB; border-radius: 999px; padding: 3px 10px">Hôm nay</span>
+              </sc-if>
+            </div>
+          </div>
+          <button type="button" aria-label="Đóng" onClick="{{ close }}" style="width: 44px; height: 44px; flex: 0 0 auto; border: 0; border-radius: 8px; background: #F4F5F2; color: #16181D; cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+
+        <fieldset style="margin: 0; padding: 0; border: 0">
+          <legend style="padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600">Bạn thấy thế nào?</legend>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+            <sc-for list="{{ dlg.moods }}" as="o" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="{{ o.style }}">
+                <span aria-hidden="true" style="{{ o.dot }}"></span>
+                <span>{{ o.label }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </fieldset>
+
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">Viết vài dòng
+          <textarea rows="6" autoFocus="{{ true }}" value="{{ dlg.note }}" onChange="{{ dlg.onNote }}" placeholder="Điều gì khiến bạn vui, buồn hay bận lòng hôm nay? Viết ra cho nhẹ lòng." style="box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #D5D8D1; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 400; line-height: 1.55; color: #16181D; resize: vertical"></textarea>
+        </label>
+
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid #F0F1EE">
+          <sc-if value="{{ dlg.canDelete }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ remove }}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #B3261E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Xoá</button>
+          </sc-if>
+          <div style="display: flex; gap: 10px; margin-left: auto">
+            <button type="button" onClick="{{ close }}" style="min-height: 44px; padding: 0 18px; border: 1px solid #D5D8D1; border-radius: 8px; background: #FFFFFF; color: #16181D; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Huỷ</button>
+            <button type="button" onClick="{{ save }}" style="min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #16181D; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Lưu</button>
+          </div>
+        </div>
+
+        <p style="margin: 0; display: flex; gap: 8px; font-size: 12px; color: #5B6270; line-height: 1.5">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          Nhật ký là dữ liệu riêng tư, chỉ bạn xem được.
+        </p>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { year: 2026, sel: '2026-11-21', open: false, dMood: '', dNote: '', entries: {}, toast: '' };
+  }
+  pad(n) { return (n < 10 ? '0' : '') + n; }
+  keyOf(y, m0, d) { return y + '-' + this.pad(m0 + 1) + '-' + this.pad(d); }
+  parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  fmt(k) { var d = this.parseKey(k); return this.pad(d.getDate()) + '/' + this.pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  baseEntries(year) {
+    if (!this._base) this._base = {};
+    if (this._base[year]) return this._base[year];
+    var TODAY = '2026-11-21';
+    var a = (year * 2654435761) >>> 0;
+    function rnd() {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var map = {};
+    for (var m = 0; m < 12; m++) {
+      var n = new Date(year, m + 1, 0).getDate();
+      for (var d = 1; d <= n; d++) {
+        var k = this.keyOf(year, m, d);
+        if (k >= TODAY) continue;
+        var r = rnd();
+        if (r < 0.3) continue;
+        var r2 = rnd();
+        map[k] = { mood: r2 < 0.34 ? 'happy' : (r2 < 0.86 ? 'normal' : 'sad'), note: '' };
+      }
+    }
+    if (year === 2026) {
+      var notes = {
+        '2026-01-01': ['happy', 'Năm mới đi ăn lẩu cả nhà. Tự hứa năm nay ngủ sớm hơn.'],
+        '2026-02-16': ['happy', 'Về quê ăn Tết, được ngồi nói chuyện với ông bà cả buổi chiều.'],
+        '2026-03-11': ['sad', 'Cãi nhau với đứa bạn thân vì chuyện không đâu. Thấy hơi trống.'],
+        '2026-04-14': ['happy', 'Chạy được 5 km lần đầu tiên mà không phải dừng.'],
+        '2026-06-05': ['normal', 'Một ngày bình thường. Đọc xong cuốn sách đang dở, thấy khá bình yên.'],
+        '2026-08-06': ['sad', 'Mệt, nhiều việc dồn lại. Muốn nghỉ vài ngày mà chưa được.'],
+        '2026-09-02': ['happy', 'Nghỉ lễ đi biển. Lâu lắm rồi mới thấy đầu óc nhẹ như vậy.'],
+        '2026-11-05': ['normal', 'Trời trở lạnh. Ở nhà nấu cơm, nghe nhạc cũ.'],
+        '2026-11-18': ['happy', 'Được khen trong buổi họp, vui cả ngày.']
+      };
+      Object.keys(notes).forEach(function (k) { map[k] = { mood: notes[k][0], note: notes[k][1] }; });
+    }
+    this._base[year] = map;
+    return map;
+  }
+  renderVals() {
+    var self = this;
+    var st = self.state;
+    var TODAY = '2026-11-21';
+    var YEARS = [2025, 2026];
+    var MOOD = {
+      happy: { label: 'Vui', color: '#0B7A47' },
+      normal: { label: 'Bình thường', color: '#8FA2D4' },
+      sad: { label: 'Buồn', color: '#E0705F' }
+    };
+    var WD = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    var year = st.year;
+    function entry(k) {
+      if (st.entries[k] !== undefined) return st.entries[k];
+      return self.baseEntries(+k.slice(0, 4))[k] || null;
+    }
+    function dotStyle(e, size, future) {
+      var c = future ? '#F1F2EF' : (e && e.mood ? MOOD[e.mood].color : '#E3E5E0');
+      var bg = (e && e.note) ? 'radial-gradient(circle, #FFFFFF 0 3px, ' + c + ' 3.5px)' : c;
+      return 'display: block; flex: 0 0 auto; width: ' + size + 'px; height: ' + size + 'px; border-radius: 50%; background: ' + bg;
+    }
+    function openDay(k) {
+      var e = entry(k);
+      self.setState({ sel: k, year: +k.slice(0, 4), open: true, dMood: e && e.mood ? e.mood : '', dNote: e && e.note ? e.note : '', toast: '' });
+    }
+    function close() { self.setState({ open: false }); }
+    function put(k, val) {
+      var ent = Object.assign({}, st.entries);
+      ent[k] = val;
+      return ent;
+    }
+
+    var colHeads = [];
+    for (var c = 1; c <= 31; c++) colHeads.push({ label: (c === 1 || c % 5 === 0 || c === 31) ? String(c) : '' });
+
+    var months = [];
+    var counts = { happy: 0, normal: 0, sad: 0 };
+    var noteKeys = [];
+    for (var m = 0; m < 12; m++) {
+      var n = new Date(year, m + 1, 0).getDate();
+      var days = [];
+      for (var d = 1; d <= n; d++) {
+        (function (k) {
+          var e = entry(k);
+          var future = k > TODAY;
+          if (e && e.mood) counts[e.mood]++;
+          if (e && e.note) noteKeys.push(k);
+          var isSel = st.open && k === st.sel;
+          var ring = isSel ? '0 0 0 2px #FFFFFF, 0 0 0 4px #16181D' : (k === TODAY ? '0 0 0 2px #FFFFFF, 0 0 0 4px #2547B8' : 'none');
+          var dt = self.parseKey(k);
+          var desc = future ? 'chưa tới' : (e && e.mood ? MOOD[e.mood].label : 'chưa ghi') + (e && e.note ? ', có ghi chú' : '');
+          days.push({
+            aria: WD[dt.getDay()] + ' ' + self.fmt(k) + ': ' + desc,
+            disabled: future,
+            pick: function () { openDay(k); },
+            btn: 'width: 30px; height: 30px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: ' + (future ? 'default' : 'pointer'),
+            dot: dotStyle(e, 18, future) + '; box-shadow: ' + ring
+          });
+        })(self.keyOf(year, m, d));
+      }
+      months.push({ label: 'T' + (m + 1), days: days });
+    }
+
+    var logged = counts.happy + counts.normal + counts.sad;
+    noteKeys.sort().reverse();
+    var recent = noteKeys.slice(0, 5).map(function (k) {
+      var e = entry(k); var dt = self.parseKey(k);
+      return { date: self.fmt(k), weekday: WD[dt.getDay()], text: e.note, dot: dotStyle(e, 12) + '; margin-top: 5px', pick: function () { openDay(k); } };
+    });
+
+    var sel = st.sel;
+    var selDt = self.parseKey(sel);
+    var selE = entry(sel);
+    var moods = ['happy', 'normal', 'sad'].map(function (id) {
+      var on = st.dMood === id;
+      return {
+        label: MOOD[id].label,
+        pressed: on ? 'true' : 'false',
+        dot: dotStyle({ mood: id }, 22),
+        style: 'min-height: 76px; padding: 10px 4px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; color: #16181D; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; ' + (on ? 'border: 2px solid #16181D; background: #F4F5F2;' : 'border: 1px solid #D5D8D1; background: #FFFFFF;'),
+        pick: function () { self.setState({ dMood: on ? '' : id }); }
+      };
+    });
+
+    var yi = YEARS.indexOf(year);
+    return {
+      year: String(year),
+      prevYearOff: yi <= 0,
+      nextYearOff: yi >= YEARS.length - 1,
+      prevYear: function () { if (yi > 0) self.setState({ year: YEARS[yi - 1] }); },
+      nextYear: function () { if (yi < YEARS.length - 1) self.setState({ year: YEARS[yi + 1] }); },
+      stats: [
+        { label: 'Vui', value: String(counts.happy), dot: dotStyle({ mood: 'happy' }, 10) },
+        { label: 'Bình thường', value: String(counts.normal), dot: dotStyle({ mood: 'normal' }, 10) },
+        { label: 'Buồn', value: String(counts.sad), dot: dotStyle({ mood: 'sad' }, 10) },
+        { label: 'Ghi chú', value: String(noteKeys.length), dot: dotStyle({ note: 'x' }, 10) }
+      ],
+      legend: [
+        { label: 'Vui', dot: dotStyle({ mood: 'happy' }, 12) },
+        { label: 'Bình thường', dot: dotStyle({ mood: 'normal' }, 12) },
+        { label: 'Buồn', dot: dotStyle({ mood: 'sad' }, 12) },
+        { label: 'Chưa ghi', dot: dotStyle(null, 12) },
+        { label: 'Có ghi chú', dot: dotStyle({ mood: 'happy', note: 'x' }, 12) },
+        { label: 'Hôm nay', dot: dotStyle(null, 12) + '; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #2547B8' }
+      ],
+      colHeads: colHeads,
+      months: months,
+      todayLabel: 'Hôm nay, 21/11/2026 · đã ghi ' + logged + ' ngày',
+      recent: recent,
+      noRecent: recent.length === 0,
+      toast: st.toast,
+      openToday: function () { openDay(TODAY); },
+      open: st.open,
+      close: close,
+      backdrop: function (ev) { if (ev.target === ev.currentTarget) close(); },
+      onKey: function (ev) { if (ev.key === 'Escape') close(); },
+      dlg: {
+        weekday: WD[selDt.getDay()],
+        date: self.fmt(sel),
+        isToday: sel === TODAY,
+        moods: moods,
+        note: st.dNote,
+        onNote: function (ev) { self.setState({ dNote: ev.target.value }); },
+        canDelete: !!(selE && (selE.mood || selE.note))
+      },
+      save: function () {
+        self.setState({ entries: put(sel, { mood: st.dMood, note: st.dNote.trim() }), open: false, toast: 'Đã lưu nhật ký ' + self.fmt(sel) });
+      },
+      remove: function () {
+        self.setState({ entries: put(sel, { mood: '', note: '' }), open: false, toast: 'Đã xoá nhật ký ' + self.fmt(sel) });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

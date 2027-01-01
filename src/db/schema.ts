@@ -29,6 +29,7 @@ import {
   WALLET_TYPES,
   type RecurringTemplate,
 } from "@/lib/calc/cashbook/types";
+import { MOODS } from "@/lib/calc/journal";
 import { ASSET_CLASSES, SNAPSHOT_CLASSES, TX_TYPES } from "@/lib/calc/types";
 
 // Money is always integer VND (bigint). Quantities are numeric(30, 8) strings.
@@ -82,6 +83,8 @@ export const entryDirectionEnum = pgEnum(
 export const debtDirectionEnum = pgEnum("debt_direction", DEBT_DIRECTIONS);
 export const debtStatusEnum = pgEnum("debt_status", ["open", "settled"]);
 export const recurringFreqEnum = pgEnum("recurring_freq", RECURRING_FREQS);
+
+export const journalMoodEnum = pgEnum("journal_mood", MOODS);
 
 export const users = pgTable("users", {
   id: uuid().primaryKey().defaultRandom(),
@@ -597,6 +600,27 @@ export const entryTemplates = pgTable(
     check(
       "entry_templates_amounts",
       sql`coalesce(${t.amount}, 1) > 0 and coalesce(${t.fee}, 1) > 0`,
+    ),
+  ],
+);
+
+/** Mood journal, one row per day. Deliberately has no link to transactions or cash entries. */
+export const journalEntries = pgTable(
+  "journal_entries",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: ownerId(),
+    entryDate: isoDate().notNull(),
+    mood: journalMoodEnum(),
+    note: text(),
+    createdAt: createdAt(),
+    updatedAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.userId, t.entryDate),
+    check(
+      "journal_entries_not_empty",
+      sql`num_nonnulls(${t.mood}, ${t.note}) > 0`,
     ),
   ],
 );
