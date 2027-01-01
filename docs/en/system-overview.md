@@ -106,5 +106,4 @@ On Vercel Hobby a cron runs at most daily and may start any time within its hour
 
 - No alert is sent when a job fails; check **Giá & dữ liệu**.
 - Each page load reads the user's full ledger and price history. Fine for one person; revisit if data grows a lot.
-- No CI workflow in the repository; lint, typecheck and tests are run by hand.
 - Coin prices are stored as whole đồng, so very cheap coins lose precision.
