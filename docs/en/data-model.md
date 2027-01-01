@@ -1,8 +1,8 @@
 # Data model
 
-> [Tiếng Việt](../vi/data-model.md) · [Docs index](../README.md) · Last checked against the code: 2026-11-25
+> [Tiếng Việt](../vi/data-model.md) · [Docs index](../README.md) · Last checked against the code: 2027-01-01
 
-The schema is `src/db/schema.ts`; this page explains it. There are 21 tables.
+The schema is `src/db/schema.ts`; this page explains it. There are 23 tables.
 
 ## Investments
 
@@ -66,6 +66,8 @@ erDiagram
 | `debts` | Money lent or borrowed | `principal` is the original amount |
 | `events` | Trips and occasions | Unique name per user |
 | `recurring_rules` | Scheduled entries | One entry per rule and date |
+| `entry_templates` | Saved entry forms | Unique name per user; only fills the form |
+| `journal_entries` | Mood journal | One row per day; no link to any money table; never log its text |
 
 ## Units
 

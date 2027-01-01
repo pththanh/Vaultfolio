@@ -1,8 +1,8 @@
 # Mô hình dữ liệu
 
-> [English](../en/data-model.md) · [Mục lục](../README.md) · Đối chiếu với code lần cuối: 2026-11-25
+> [English](../en/data-model.md) · [Mục lục](../README.md) · Đối chiếu với code lần cuối: 2027-01-01
 
-Schema nằm ở `src/db/schema.ts`; trang này giải thích. Có 21 bảng.
+Schema nằm ở `src/db/schema.ts`; trang này giải thích. Có 23 bảng.
 
 ## Đầu tư
 
@@ -66,6 +66,8 @@ erDiagram
 | `debts` | Khoản cho vay hoặc đi vay | `principal` là số gốc |
 | `events` | Chuyến đi, sự kiện | Tên duy nhất mỗi user |
 | `recurring_rules` | Ghi chép định kỳ | Mỗi rule mỗi ngày một ghi chép |
+| `entry_templates` | Mẫu ghi chép | Tên duy nhất mỗi user; chỉ điền form |
+| `journal_entries` | Nhật ký cảm xúc | Một dòng mỗi ngày; không liên kết bảng tiền nào; không ghi nội dung vào log |
 
 ## Đơn vị
 

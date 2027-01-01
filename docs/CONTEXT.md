@@ -3,7 +3,7 @@
 **Vaultfolio** (vault + portfolio): website quản lý tài sản cá nhân.
 
 > Tài liệu ngữ cảnh dự án: tổng hợp mục tiêu, phạm vi, kiến trúc và các quyết định đã chốt.
-> Cập nhật lần cuối: 2026-11-24 (thêm Sổ thu chi — mục 13; Quỹ mở — mục 14)
+> Cập nhật lần cuối: 2027-01-01 (Sổ thu chi — mục 13; Quỹ mở — mục 14; Nhật ký cảm xúc — mục 15)
 
 ---
 
@@ -166,6 +166,7 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 5. **Giá & dữ liệu:** lần cập nhật cuối, trạng thái job, ghi đè giá, log lỗi.
 6. **Cài đặt:** tài khoản, phí và thuế, backup. *(P5: thêm Hạng mục thu chi, ví mặc định)*
 7. **Thu chi (P5):** Sổ ghi chép, Ví, Hạn mức, Báo cáo thu chi, Vay nợ, cùng nút **Ghi chép nhanh** ở mọi trang. Xem mục 13.5.
+8. **Nhật ký (P8):** cảm xúc và ghi chú cá nhân theo ngày, lưới cả năm. Không liên kết với tiền bạc. Xem mục 15.
 
 ## 9. Lộ trình
 
@@ -181,6 +182,7 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 | **P5c – Vay nợ & tự động** | Cho vay/đi vay/thu nợ/trả nợ theo đối tượng, ghi chép định kỳ, chuyến đi/sự kiện, nhập dữ liệu cũ từ MISA |
 | **P5d – Dùng trên điện thoại** | PWA (thêm vào màn hình chính), tối ưu Ghi chép nhanh cho màn hẹp; tuỳ chọn ghi chép qua bot Telegram (gắn với P4) |
 | **P6 – Quỹ mở** | Loại tài sản `fund`, NAV từ Fmarket, lô mua + biểu phí bán theo thời gian nắm giữ, thuế theo quy tắc 2 năm, import lịch sử lệnh Fmarket. Xem mục 14 |
+| **P8 – Nhật ký cảm xúc** | Trang Nhật ký: lưới 12 tháng × 31 ngày, dialog chọn cảm xúc và viết vài dòng. Xem mục 15 |
 
 ## 10. Bảo mật
 
@@ -256,6 +258,7 @@ Bảng của Sổ thu chi (`wallets`, `categories`, `cash_entries`, `budgets`, `
 | 2026-12-24 | Neon: project `dark-shape-02073664` (ap-southeast-1, Postgres 18), liên kết bằng `neon init`. Thông tin kết nối production nằm trong `.env.neon` (`neon.ts` → `envFiles`), **không** để trong `.env.local` để dev/seed local không đụng production. Dữ liệu production khởi tạo bằng bản sao nguyên trạng DB local (`pg_dump` → `psql`, kể cả `drizzle.__drizzle_migrations` và tài khoản mẫu `owner@example.com`) |
 | 2026-12-24 | Deploy production: Vercel project `vaultfolio` (https://vaultfolio-topaz.vercel.app, `sin1`, gói Hobby). Biến môi trường chỉ đặt cho Production (Preview không được nối DB production); secret mới cho `AUTH_SECRET`/`CRON_SECRET`, bản `CRON_SECRET` để thử tay ở `.env.vercel` (gitignore). Fmarket gọi được từ `sin1` |
 | 2026-12-27 | **DNSE chạy tay từ máy cá nhân:** `openapi.dnse.com.vn` timeout từ Vercel ở cả 5 region đã thử (`sin1`, `hkg1`, `hnd1`, `iad1`, `fra1`), từ mạng ở Việt Nam thì bình thường. Bỏ cron `stock`; `npm run sync:dnse` đồng bộ lệnh, ghi các phiên thiếu trong 30 ngày cho VN-Index và các mã chủ key DNSE có giữ trong thời gian đó (thiếu, `stale`, hoặc đọc trước 15:00) vào Neon và tính lại snapshot bị ảnh hưởng. Không ghi đè giá nhập tay. Trên Vercel, nút cổ phiếu/DNSE chỉ báo cách chạy |
+| 2027-01-01 | **Nhật ký cảm xúc (P8)**: bảng độc lập `journal_entries`, một dòng mỗi ngày, lưu rỗng thì xoá dòng. Sidebar: Tiết kiệm → Báo cáo → Nhật ký → Giá & dữ liệu. Luôn lùi được về năm trước để ghi bù, xa hơn thì tới năm có dòng đầu tiên. Ghi chú tối đa 5.000 ký tự. Lỗi query chỉ log mã lỗi vì thông báo của Drizzle/Postgres chứa nội dung ghi chú. CSV làm sau |
 | 2027-01-01 | **CI (GitHub Actions)**: PR và `main` chạy lint, typecheck, test DB, build; merge vào `main` thì tự chạy migration lên Neon sau khi mọi kiểm tra qua. Deploy Vercel vẫn chạy tay. Repo public nên secret chỉ nằm trong environment `production`, chỉ nhánh `main` dùng được, action ghim theo SHA |
 
 ---
@@ -494,3 +497,51 @@ Ký hiệu chép nguyên từ trang quỹ trên Fmarket (24/11/2026). Hai quỹ 
 - [ ] ❓ Khi bán một phần, quỹ trừ lô theo **FIFO**? *Mặc định: FIFO; đối chiếu với xác nhận lệnh bán đầu tiên.*
 - [ ] ❓ Ngày bắt đầu tính 2 năm cho thuế: ngày khớp hay ngày đặt lệnh? *Mặc định: ngày khớp (ngày phân bổ CCQ).*
 - [ ] Cập nhật lịch sử lệnh về sau: nhập tay từng lệnh mới, hoặc import lại CSV (xuất từ "Sổ Lệnh → Lệnh đã khớp → Tải báo cáo", tối đa 180 ngày mỗi lần).
+
+---
+
+## 15. Nhật ký cảm xúc (P8)
+
+> Thiết kế: `docs/design/Journal.dc.html`. Trạng thái: **đã duyệt và làm xong 2027-01-01** (trừ CSV).
+
+### 15.1 Mục tiêu
+
+Nhật ký **cảm xúc cá nhân**, không phải nơi ghi chú giao dịch. Mỗi ngày chọn **Vui / Bình thường / Buồn** và có thể viết vài dòng. **Không liên kết** với giao dịch, danh mục hay thu chi; ghi chú cho một giao dịch vẫn nằm ở `note` của giao dịch đó.
+
+### 15.2 Màn hình (`/admin/journal?year=yyyy`)
+
+- Nút **Hôm nay của bạn** mở dialog cho hôm nay, kể cả khi đang xem năm khác.
+- **Lưới năm:** mỗi tháng một hàng, mỗi ngày một chấm; ngày có ghi chú có chấm trắng ở giữa (chỉ có ghi chú thì chấm xám). Hôm nay vòng `#2547B8`, ngày đang mở vòng `#16181D`, ngày tương lai bị khoá. Màn hẹp thì cuộn ngang, tên tháng đứng yên.
+- Chip đếm số ngày theo cảm xúc và số ghi chú; **Ghi chú gần đây** là 5 ghi chú mới nhất của năm đang xem.
+- **Dialog** (điện thoại: bottom sheet): 3 nút cảm xúc (bấm lại để bỏ), ô viết được focus sẵn, Lưu / Huỷ / Xoá (khi đã có dữ liệu). Đóng mà không lưu thì bỏ thay đổi.
+
+| Trạng thái | Màu |
+|---|---|
+| Vui | `#0B7A47` |
+| Bình thường | `#8FA2D4` |
+| Buồn | `#E0705F` |
+| Chưa ghi | `#E3E5E0` |
+| Tương lai | `#F1F2EF` |
+
+### 15.3 Mô hình dữ liệu
+
+```
+journal_entries  id, user_id, entry_date (giờ VN), mood (happy|normal|sad|null), note (null),
+                 created_at, updated_at
+                 UNIQUE(user_id, entry_date), CHECK(mood hoặc note phải có)
+```
+
+Lưu là upsert theo `(user_id, entry_date)`; cả hai rỗng thì xoá dòng. Server từ chối ngày tương lai theo `Asia/Ho_Chi_Minh`. Logic thuần ở `src/lib/calc/journal.ts`.
+
+### 15.4 Bảo mật
+
+- Dữ liệu **rất nhạy cảm**: mọi query lọc theo `user_id`, không gửi ra ngoài, không đưa vào log (lỗi query chỉ ghi mã lỗi, có test).
+- Khi làm export/import CSV: dùng lại cơ chế chống formula injection.
+- Nếu làm E2EE (mục 11), `note` là trường đầu tiên cần mã hoá phía client.
+
+### 15.5 Câu hỏi mở
+
+- [ ] Export/import CSV cho nhật ký (hoãn từ đợt đầu).
+- [ ] Nhắc ghi nhật ký cuối ngày (thông báo/Telegram)?
+- [ ] Phím tắt mở dialog hôm nay (ví dụ `J`)?
+- [ ] Thêm mức cảm xúc (5 mức) hoặc thẻ (công việc, gia đình, sức khoẻ)?
