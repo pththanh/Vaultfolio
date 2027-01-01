@@ -209,3 +209,14 @@ ngày khớp) → tạo giao dịch buy + chuyển khoản từ ví trong cùng 
 # P7 — BingX
 
 Thiết kế và prompt bước 20–21: `docs/BINGX.md`.
+
+---
+
+# P8 — Nhật ký cảm xúc
+
+```
+Theo mục 15 của docs/CONTEXT.md và docs/design/Journal.dc.html: bảng journal_entries + migration,
+logic thuần src/lib/calc/journal.ts (viết test trước), trang /admin/journal với lưới năm, ghi chú
+gần đây và dialog. Mọi query lọc theo user_id, không để nội dung ghi chú lọt vào log. Có test DB cho
+upsert, lưu rỗng = xoá, ngày tương lai và user A không đọc/sửa được của user B.
+```

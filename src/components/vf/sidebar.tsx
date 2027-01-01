@@ -53,6 +53,13 @@ const icon = {
       <path d="M22 20H2" />
     </>
   ),
+  journal: (
+    <>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
+      <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+      <path d="M8 7h8" />
+    </>
+  ),
   prices: (
     <>
       <path d="M21 12a9 9 0 1 1-3-6.7" />
@@ -74,6 +81,7 @@ const items: { href: string; label: string; icon: keyof typeof icon }[] = [
   { href: "/admin/transactions", label: "Giao dịch", icon: "transactions" },
   { href: "/admin/savings", label: "Tiết kiệm", icon: "savings" },
   { href: "/admin/reports", label: "Báo cáo", icon: "reports" },
+  { href: "/admin/journal", label: "Nhật ký", icon: "journal" },
   { href: "/admin/prices", label: "Giá & dữ liệu", icon: "prices" },
   { href: "/admin/settings", label: "Cài đặt", icon: "settings" },
 ];
