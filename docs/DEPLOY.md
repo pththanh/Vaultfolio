@@ -83,5 +83,5 @@ Deploy. Vercel picks up `vercel.json` (Singapore region plus the cron schedule).
 - **Locked out / lost 2FA device:** reset from your machine with the production `DATABASE_URL`:
   `NEW_PASSWORD='…' npm run user:create -- you@example.com --reset-password`. This turns 2FA off and signs out every session.
 - **Too many failed logins:** an email locks for 15 minutes after 5 failures, and an IP after 20.
-- **Schema changes:** `npm run db:generate` → commit → run `npm run db:migrate` against Neon **before** deploying the code that needs the change.
+- **Schema changes:** `npm run db:generate` → commit → merge. `.github/workflows/ci.yml` runs every check, then migrates Neon after a merge to `main`. Wait for the **migrate** job to pass **before** running `vercel --prod`; the workflow does not deploy. It needs the secret `DATABASE_URL_UNPOOLED` in the GitHub environment `production`, limited to the `main` branch. The live app keeps running on the old code meanwhile, so migrations must stay compatible with it (add first, drop in a later release).
 - **Rotating secrets:** changing `AUTH_SECRET` signs everyone out. Changing `CRON_SECRET` takes effect on the next deploy. DNSE keys are rotated in DNSE webtrading.

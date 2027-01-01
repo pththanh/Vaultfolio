@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vaultfolio
+          POSTGRES_PASSWORD: vaultfolio
+          POSTGRES_DB: vaultfolio_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vaultfolio"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      # Throwaway values: this job never sees a real secret.
+      DATABASE_URL: postgres://vaultfolio:vaultfolio@localhost:5432/vaultfolio_test
+      TEST_DATABASE_URL: postgres://vaultfolio:vaultfolio@localhost:5432/vaultfolio_test
+      AUTH_SECRET: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:migrate
+      - run: npm run test:db
+      - run: npm run build
+
+  # Only after a merge to main, and only when every check passed.
+  migrate:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Migrate Neon
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ]; then
+            echo "::error::Set DATABASE_URL_UNPOOLED in the production environment"
+            exit 1
+          fi
+          npm run db:migrate
