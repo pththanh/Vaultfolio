@@ -292,15 +292,23 @@ export async function runDnseSync(
   return done;
 }
 
-/** Cron: sync the owner's account once it has an imported history. */
-export async function syncDnseOwner(): Promise<void> {
-  if (!dnseConfigured()) return;
-  const owners = await db
+/** Users with a DNSE account who may use the key. */
+export async function dnseOwners(): Promise<{ id: string; email: string }[]> {
+  if (!dnseConfigured()) return [];
+  const rows = await db
     .select({ id: users.id, email: users.email })
     .from(accounts)
     .innerJoin(users, eq(accounts.userId, users.id))
     .where(eq(accounts.name, ACCOUNT_NAME));
-  for (const user of owners)
-    if ((await isDnseOwner(user)) && (await syncTarget(user.id)))
-      await runDnseSync(user.id);
+  const owners: typeof rows = [];
+  for (const user of rows) if (await isDnseOwner(user)) owners.push(user);
+  return owners;
+}
+
+/** Sync the owner's account once it has an imported history. */
+export async function syncDnseOwner(): Promise<JobRun[]> {
+  const runs: JobRun[] = [];
+  for (const user of await dnseOwners())
+    if (await syncTarget(user.id)) runs.push(await runDnseSync(user.id));
+  return runs;
 }

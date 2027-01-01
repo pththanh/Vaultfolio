@@ -35,6 +35,7 @@ The screen also names `vnstock-js` and `AllRatesToday` as fallbacks. They are pl
 
 - HMAC-SHA256, base64 then URL-encoded, over `(request-target): get <path>`, `date` and `nonce`. The path excludes the query. The server clock must be within ±1 minute, and each retry is signed again.
 - **Stock prices are in thousands of VND: ×1000.** Index points are stored ×100.
+- **Unreachable from Vercel** (timeout in every region tried): use `npm run sync:dnse` on your own machine.
 - Calls are sequential, 200 ms apart. `403 OA-401` is the daily limit and stops the run.
 - No daily bar today means a non-trading day: the job is `skipped`.
 - ⚠️ The same key pair can trade. Never call the OTP, trading-token or order endpoints.

@@ -18,6 +18,10 @@ import { runJob } from "@/server/prices/runner";
 import { JOB_KEYS, type JobKey } from "@/server/sources";
 import type { FormState } from "../transactions/actions";
 
+/** DNSE OpenAPI does not answer Vercel's servers (CONTEXT.md §12). */
+const DNSE_BLOCKED =
+  "DNSE không truy cập được từ Vercel. Chạy npm run sync:dnse trên máy của bạn.";
+
 function done(message: string): FormState {
   revalidatePath("/admin", "layout");
   return { ok: true, message, nonce: Date.now() };
@@ -108,6 +112,7 @@ export async function overridePrice(
 export async function rerunJob(job: string): Promise<FormState> {
   await requireUser();
   if (!JOB_KEYS.includes(job as JobKey)) return { error: "Job không hợp lệ" };
+  if (job === "stock" && process.env.VERCEL) return { error: DNSE_BLOCKED };
   const run = await runJob(job as JobKey, { trigger: "manual" });
   revalidatePath("/admin", "layout");
   if (run.status === "error")
@@ -130,6 +135,7 @@ export async function syncBingxNow(): Promise<FormState> {
 export async function syncDnseNow(): Promise<FormState> {
   const user = await requireUser();
   if (!(await isDnseOwner(user))) return { error: "Không có quyền dùng DNSE" };
+  if (process.env.VERCEL) return { error: DNSE_BLOCKED };
   const run = await runDnseSync(user.id);
   revalidatePath("/admin", "layout");
   if (run.status === "error") return { error: `DNSE lỗi: ${run.error}` };

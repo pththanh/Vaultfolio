@@ -12,7 +12,7 @@ import {
   type Bar,
 } from "@/lib/providers/parse";
 import { FUND_MAX_MOVE } from "@/lib/providers/validate";
-import { ProviderError, fetchWithRetry, sleep } from "./http";
+import { NETWORK_ERROR, ProviderError, fetchWithRetry, sleep } from "./http";
 
 export interface FetchedPrice {
   instrumentId: string;
@@ -36,7 +36,7 @@ export interface PriceProvider {
   /** `days` > 1 requests history (backfill); otherwise the latest price. */
   getPrices(
     instruments: Instrument[],
-    opts: { today: string; days: number },
+    opts: { today: string; days: number; backfill?: boolean },
   ): Promise<ProviderResult>;
 }
 
@@ -66,7 +66,7 @@ async function dnseGet(path: string, query: Record<string, string | number>) {
 
 export const dnseProvider: PriceProvider = {
   source: "dnse",
-  async getPrices(instruments, { today, days }) {
+  async getPrices(instruments, { today, days, backfill }) {
     const out: ProviderResult = {
       source: "dnse",
       prices: [],
@@ -93,7 +93,7 @@ export const dnseProvider: PriceProvider = {
 
         // Ceiling/floor for today's session (board G1) to validate the close.
         let band: FetchedPrice["band"] = null;
-        if (!isIndex && days <= 1 && bars.length) {
+        if (!isIndex && !backfill && bars.some((b) => b.date === today)) {
           await sleep(200);
           const sec = await dnseGet(
             `/price/${encodeURIComponent(symbol)}/secdef`,
@@ -120,18 +120,23 @@ export const dnseProvider: PriceProvider = {
             instrumentId: inst.id,
             date: b.date,
             price: b.close,
-            band,
+            band: b.date === today ? band : null,
           });
       } catch (err) {
+        const { message } = err as Error;
         out.failures.push({
           instrumentId: inst.id,
-          error: `${symbol}: ${(err as Error).message}`,
+          error: `${symbol}: ${message}`,
         });
-        if ((err as Error).message.includes("OA-401")) {
+        // Retries are used up: the other symbols would only wait as long again.
+        const offline = message.startsWith(NETWORK_ERROR);
+        if (offline || message.includes("OA-401")) {
           for (const rest of instruments.slice(instruments.indexOf(inst) + 1)) {
             out.failures.push({
               instrumentId: rest.id,
-              error: "bỏ qua do vượt giới hạn ngày",
+              error: offline
+                ? "bỏ qua do không kết nối được DNSE"
+                : "bỏ qua do vượt giới hạn ngày",
             });
           }
           break;

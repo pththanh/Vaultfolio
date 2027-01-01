@@ -10,6 +10,9 @@ export class ProviderError extends Error {
   }
 }
 
+/** Start of the message when no response arrived after every retry. */
+export const NETWORK_ERROR = "Lỗi mạng";
+
 export interface FetchResult {
   body: string;
   attempts: number;
@@ -38,7 +41,10 @@ export async function fetchWithRetry(
       });
     } catch (err) {
       if (attempt > retries)
-        throw new ProviderError(`Lỗi mạng: ${(err as Error).message}`, true);
+        throw new ProviderError(
+          `${NETWORK_ERROR}: ${(err as Error).message}`,
+          true,
+        );
       notes.push(`lỗi mạng, thử lại lần ${attempt + 1}`);
       await sleep(500 * 2 ** attempt);
       continue;

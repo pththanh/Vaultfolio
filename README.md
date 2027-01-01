@@ -33,6 +33,7 @@ These come from `SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` in `.env.local`, and 
 | `npm run db:studio` | Drizzle Studio |
 | `npm run user:create -- <email>` | Create the owner (or `--reset-password`) without wiping data; password from `NEW_PASSWORD` |
 | `npm run check:sources` | Call each price source with the keys in `.env.local` and print the results |
+| `npm run sync:dnse [-- --dry-run]` | Sync DNSE orders and fill missing stock closes in Neon, from your own machine (DNSE does not answer Vercel) |
 | `npm run prices:backfill [-- days jobs…]` | Replace price history with real DNSE/CoinGecko data (default 365 days); `-- 500 snapshot` rebuilds snapshots |
 
 ## Layout
@@ -46,7 +47,7 @@ These come from `SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` in `.env.local`, and 
 
 `src/server/prices/` holds the providers (DNSE, CoinGecko → Binance fallback, Vietcombank; Finhay pending) and the runner (±15% / ceiling-floor review, stale carry-forward, `job_runs`). They are triggered by:
 
-- Vercel Cron → `GET /api/cron/{fx,crypto,gold,stock,snapshot}` with `Authorization: Bearer $CRON_SECRET` (schedule in `vercel.json`, UTC)
+- Vercel Cron → `GET /api/cron/{fx,crypto,fund,gold,snapshot}` with `Authorization: Bearer $CRON_SECRET` (schedule in `vercel.json`, UTC)
 - the **Chạy lại ngay** button on Giá & dữ liệu
 - locally: `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/crypto`
 

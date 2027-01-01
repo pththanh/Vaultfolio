@@ -42,6 +42,15 @@ Vận hành hằng ngày và xử lý sự cố. Deploy lần đầu xem [DEPLOY
 | BingX lệch | Lãi/lỗ Futures, P2P, cặp khác USDT | Tìm nguyên nhân, rồi **Tạo giao dịch điều chỉnh** |
 | Biểu đồ lịch sử sai sau khi sửa sổ | Snapshot cũ | **Báo cáo → Tính lại snapshot** |
 
+## Cập nhật cổ phiếu
+
+DNSE không trả lời máy chủ Vercel, nên chạy từ máy cá nhân sau 15:00 (cần `.env.neon` và key DNSE trong `.env.local`):
+
+```bash
+npm run sync:dnse -- --dry-run   # xem giá còn thiếu, không ghi
+npm run sync:dnse                # đồng bộ lệnh, bù phiên thiếu trong 30 ngày cho mã bạn giữ + VN-Index, tính lại snapshot
+```
+
 ## Chạy job bằng tay
 
 Bấm **Chạy lại ngay**, hoặc:
@@ -50,7 +59,7 @@ Bấm **Chạy lại ngay**, hoặc:
 curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/fx
 ```
 
-Job: `fx`, `crypto`, `fund`, `stock`, `gold`, `snapshot`.
+Job: `fx`, `crypto`, `fund`, `gold`, `snapshot`.
 
 ## Backfill
 

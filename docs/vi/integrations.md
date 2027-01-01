@@ -35,6 +35,7 @@ Màn hình có ghi `vnstock-js` và `AllRatesToday` là dự phòng. Đó mới 
 
 - HMAC-SHA256, base64 rồi URL-encode, trên `(request-target): get <path>`, `date` và `nonce`. Path không gồm query. Đồng hồ server lệch không quá ±1 phút, mỗi lần thử lại đều ký lại.
 - **Giá cổ phiếu tính bằng nghìn đồng: ×1000.** Điểm chỉ số lưu ×100.
+- **Không gọi được từ Vercel** (timeout ở mọi region đã thử): dùng `npm run sync:dnse` trên máy cá nhân.
 - Gọi tuần tự, cách nhau 200 ms. `403 OA-401` là hết hạn mức ngày, job dừng.
 - Không có nến hôm nay nghĩa là ngày không giao dịch: job `skipped`.
 - ⚠️ Cùng cặp key này đặt lệnh được. Không bao giờ gọi endpoint OTP, trading token hay đặt lệnh.

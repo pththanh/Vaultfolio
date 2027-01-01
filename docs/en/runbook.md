@@ -42,6 +42,15 @@ Day-to-day operation and fixes. First-time deployment is in [DEPLOY.md](../DEPLO
 | BingX difference | Futures profit, P2P, non-USDT pair | Find the cause, then **Tạo giao dịch điều chỉnh** |
 | History chart wrong after an edit | Snapshots are old | **Báo cáo → Tính lại snapshot** |
 
+## Update stocks
+
+DNSE does not answer Vercel's servers, so run this on your own machine after 15:00 (needs `.env.neon` and the DNSE keys in `.env.local`):
+
+```bash
+npm run sync:dnse -- --dry-run   # list missing prices, write nothing
+npm run sync:dnse                # sync orders, fill the last 30 days for the stocks you hold + VN-Index, redo snapshots
+```
+
 ## Run a job by hand
 
 Use **Chạy lại ngay**, or:
@@ -50,7 +59,7 @@ Use **Chạy lại ngay**, or:
 curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/fx
 ```
 
-Jobs: `fx`, `crypto`, `fund`, `stock`, `gold`, `snapshot`.
+Jobs: `fx`, `crypto`, `fund`, `gold`, `snapshot`.
 
 ## Backfill
 

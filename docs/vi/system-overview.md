@@ -87,7 +87,7 @@ Server action trong `src/app/admin/*` là API ghi của app. Route handler chỉ
 | `fx` | `0 0 * * *` | 07:00 | USD/VND |
 | `crypto` | `5 0 * * *` | 07:05 | Giá coin, sau đó đồng bộ BingX |
 | `fund` | `30 2 * * *` | 09:30 | NAV quỹ |
-| `stock` | `30 8 * * 1-5` | 15:30 T2–T6 | Cổ phiếu và VN-Index |
+| `stock` | không có | Chạy tay | Cổ phiếu và VN-Index: `npm run sync:dnse` trên máy cá nhân |
 | `gold` | `0 9 * * *` | 16:00 | Bỏ qua cho tới khi có Finhay |
 | `snapshot` | `0 10 * * *` | 17:00 | Ghi chép định kỳ, sau đó snapshot |
 

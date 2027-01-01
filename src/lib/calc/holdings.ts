@@ -119,6 +119,19 @@ export function computeHoldings(
   return holdings;
 }
 
+/** Instruments held on `from` or traded since. */
+export function heldSince(
+  txs: readonly CalcTransaction[],
+  from: string,
+): Set<string> {
+  const ids = new Set(
+    txs.filter((t) => t.tradeDate >= from).map((t) => t.instrumentId),
+  );
+  for (const h of computeHoldings(txs, { asOf: from }).values())
+    if (h.quantity > 0n) ids.add(h.instrumentId);
+  return ids;
+}
+
 export interface RealizedEvent {
   transactionId: string;
   instrumentId: string;

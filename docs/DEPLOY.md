@@ -59,9 +59,9 @@ Deploy. Vercel picks up `vercel.json` (Singapore region plus the cron schedule).
 
 1. Open `https://<project>.vercel.app/login` and sign in.
 2. **Cài đặt → Bật xác thực 2 bước**: scan the QR code, confirm, then sign in again with the code.
-3. **Giá & dữ liệu**: press **Chạy lại ngay** on Tỷ giá, Crypto, Quỹ mở and Cổ phiếu VN. Each should show *Thành công* (the stock job shows *Bỏ qua* outside trading days; the fund job shows *Bỏ qua* until a fund exists). The fund run also proves that Fmarket answers from Vercel.
+3. **Giá & dữ liệu**: press **Chạy lại ngay** on Tỷ giá, Crypto and Quỹ mở. Each should show *Thành công* (the fund job shows *Bỏ qua* until a fund exists). For stocks, run `npm run sync:dnse` on your own machine: DNSE does not answer Vercel. The fund run also proves that Fmarket answers from Vercel.
 4. **Báo cáo → Tính lại snapshot** to fill the history chart.
-5. Vercel → Project → **Settings → Cron Jobs**: six jobs should be listed. To test one by hand:
+5. Vercel → Project → **Settings → Cron Jobs**: five jobs should be listed. To test one by hand:
    `curl -H "Authorization: Bearer $CRON_SECRET" https://<project>.vercel.app/api/cron/fx`
 6. Optional: add a custom domain. HTTPS is automatic, and the app sends HSTS.
 
@@ -73,7 +73,6 @@ Deploy. Vercel picks up `vercel.json` (Singapore region plus the cron schedule).
 | crypto | `5 0 * * *` | 07:05 |
 | fund | `30 2 * * *` | 09:30 |
 | gold | `0 9 * * *` | 16:00 |
-| stock | `30 8 * * 1-5` | 15:30 Mon–Fri |
 | snapshot | `0 10 * * *` | 17:00 |
 
 **Vercel Hobby (free):** each cron may run at most once a day, and Vercel may fire it at any point within the scheduled hour. That is why gold runs once (16:00), not 09:00 + 16:00 as in CONTEXT.md. On **Pro** you can switch gold to `0 2,9 * * *`.

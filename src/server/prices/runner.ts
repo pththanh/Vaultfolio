@@ -3,7 +3,8 @@
  * "Chạy lại ngay" button and scripts/backfill-prices.ts.
  * Not marked server-only so the backfill script can run it under tsx.
  */
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { format, parseISO, subDays } from "date-fns";
 import { db } from "@/db";
 import {
   fxRates,
@@ -13,12 +14,15 @@ import {
   type Instrument,
   type JobRun,
 } from "@/db/schema";
+import { heldSince } from "@/lib/calc/holdings";
+import { needsClose } from "@/lib/calc/price-gaps";
 import { reviewPrice } from "@/lib/providers/validate";
 import { todayVN } from "@/lib/format";
 import { syncBingxOwner } from "../bingx/sync";
-import { syncDnseOwner } from "../dnse/sync";
+import { dnseOwners, syncDnseOwner } from "../dnse/sync";
 import type { JobKey } from "../sources";
 import { postRecurring } from "../recurring";
+import { loadPortfolio } from "../portfolio";
 import { snapshotAllUsers } from "../snapshots";
 import { ProviderError } from "./http";
 import {
@@ -33,8 +37,9 @@ import {
 } from "./providers";
 
 export interface RunOptions {
-  trigger: "cron" | "manual" | "backfill";
-  /** History length for backfill; 1 = today's price only. */
+  /** "catch-up" (stock only) fills the sessions missing from the last `days` days. */
+  trigger: "cron" | "manual" | "backfill" | "catch-up";
+  /** History length for backfill and catch-up; 1 = today's price only. */
   days?: number;
   now?: Date;
 }
@@ -69,6 +74,7 @@ export async function runJob(job: JobKey, opts: RunOptions): Promise<JobRun> {
       today,
       days,
       backfill: opts.trigger === "backfill",
+      catchUp: opts.trigger === "catch-up",
     });
   } catch (err) {
     outcome = { status: "error", detail: "" };
@@ -88,7 +94,9 @@ export async function runJob(job: JobKey, opts: RunOptions): Promise<JobRun> {
       ? ""
       : opts.trigger === "manual"
         ? "Chạy tay · "
-        : "Backfill · ";
+        : opts.trigger === "catch-up"
+          ? "Chạy từ máy · "
+          : "Backfill · ";
   const [done] = await db
     .update(jobRuns)
     .set({
@@ -103,15 +111,79 @@ export async function runJob(job: JobKey, opts: RunOptions): Promise<JobRun> {
     await syncBingxOwner().catch((err) =>
       console.error("[bingx] sync failed:", err),
     );
-  // Likewise for the owner's DNSE orders.
-  if (job === "stock" && opts.trigger !== "backfill")
+  // Likewise for the owner's DNSE orders (a catch-up syncs them first itself).
+  if (
+    job === "stock" &&
+    opts.trigger !== "backfill" &&
+    opts.trigger !== "catch-up"
+  )
     await syncDnseOwner().catch((err) =>
       console.error("[dnse] sync failed:", err),
     );
   return done;
 }
 
-type Ctx = { today: string; days: number; backfill: boolean };
+type Ctx = {
+  today: string;
+  days: number;
+  backfill: boolean;
+  catchUp?: boolean;
+};
+
+const stockInstruments = () =>
+  db
+    .select()
+    .from(instruments)
+    .where(inArray(instruments.assetClass, ["stock", "index"]));
+
+/**
+ * DNSE closes of the last `days` days that are not stored yet, for VN-Index and
+ * the stocks the DNSE key's owner held in that time. Reads only.
+ */
+export async function missingStockPrices(
+  today: string,
+  days: number,
+): Promise<ProviderResult> {
+  const owners = await dnseOwners();
+  if (!owners.length)
+    throw new ProviderError("Không tìm thấy chủ key DNSE (DNSE_OWNER_EMAIL)");
+  const since = format(subDays(parseISO(today), days), "yyyy-MM-dd");
+  const held = new Set<string>();
+  for (const { id } of owners)
+    for (const i of heldSince(
+      (await loadPortfolio(id)).input.transactions,
+      since,
+    ))
+      held.add(i);
+  const list = (await stockInstruments()).filter(
+    (i) => i.assetClass === "index" || held.has(i.id),
+  );
+  const result = await dnseProvider.getPrices(list, { today, days });
+  if (!result.prices.length) return result;
+  const from = result.prices.map((p) => p.date).sort()[0];
+  const rows = await db
+    .select()
+    .from(prices)
+    .where(
+      and(
+        inArray(
+          prices.instrumentId,
+          list.map((i) => i.id),
+        ),
+        gte(prices.date, from),
+      ),
+    );
+  const stored = new Map(rows.map((r) => [`${r.instrumentId} ${r.date}`, r]));
+  return {
+    ...result,
+    // Oldest first: each price is reviewed against the session before it.
+    prices: result.prices
+      .filter((p) =>
+        needsClose(p.date, stored.get(`${p.instrumentId} ${p.date}`)),
+      )
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
 
 const JOB_IMPL: Record<JobKey, (ctx: Ctx) => Promise<Outcome>> = {
   async snapshot({ today, days, backfill }) {
@@ -140,6 +212,18 @@ const JOB_IMPL: Record<JobKey, (ctx: Ctx) => Promise<Outcome>> = {
   },
 
   async stock(ctx) {
+    if (ctx.catchUp) {
+      const missing = await missingStockPrices(ctx.today, ctx.days);
+      if (!missing.prices.length && !missing.failures.length)
+        return { status: "skipped", detail: "Đã đủ giá, không có phiên thiếu" };
+      const sessions = new Set(missing.prices.map((p) => p.date)).size;
+      return summarize(
+        missing,
+        await apply(missing, ctx),
+        0,
+        `OHLC 1D · bù ${sessions} phiên thiếu`,
+      );
+    }
     const dow = new Date(`${ctx.today}T00:00:00Z`).getUTCDay();
     if (!ctx.backfill && (dow === 0 || dow === 6)) {
       return {
@@ -147,10 +231,7 @@ const JOB_IMPL: Record<JobKey, (ctx: Ctx) => Promise<Outcome>> = {
         detail: `${WEEKDAY[dow]}, không có phiên giao dịch`,
       };
     }
-    const list = await db
-      .select()
-      .from(instruments)
-      .where(inArray(instruments.assetClass, ["stock", "index"]));
+    const list = await stockInstruments();
     if (!list.length)
       return { status: "skipped", detail: "Chưa có mã cổ phiếu nào" };
 

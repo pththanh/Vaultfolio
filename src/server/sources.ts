@@ -25,7 +25,7 @@ export const JOBS: Record<
   stock: {
     kind: "Cổ phiếu VN",
     name: "DNSE OpenAPI",
-    schedule: "15:30 ngày giao dịch",
+    schedule: "Chạy từ máy: sync:dnse",
     fallback: "Nhập tay",
     label: "Cổ phiếu VN",
   },

@@ -87,7 +87,7 @@ flowchart TB
 | `fx` | `0 0 * * *` | 07:00 | USD/VND |
 | `crypto` | `5 0 * * *` | 07:05 | Coin prices, then BingX sync |
 | `fund` | `30 2 * * *` | 09:30 | Fund NAV |
-| `stock` | `30 8 * * 1-5` | 15:30 Mon–Fri | Stocks and VN-Index |
+| `stock` | none | By hand | Stocks and VN-Index: `npm run sync:dnse` on your own machine |
 | `gold` | `0 9 * * *` | 16:00 | Skipped until Finhay exists |
 | `snapshot` | `0 10 * * *` | 17:00 | Recurring entries, then snapshots |
 

@@ -5,6 +5,7 @@ import {
   averageCost,
   cashFlow,
   computeHoldings,
+  heldSince,
   realizedEvents,
   unrealized,
 } from "./holdings";
@@ -26,6 +27,28 @@ function tx(
     ...partial,
   };
 }
+
+describe("heldSince", () => {
+  const buy = (instrumentId: string, tradeDate: string) =>
+    tx({ type: "buy", instrumentId, quantity: q("100"), tradeDate });
+  const sell = (instrumentId: string, tradeDate: string) =>
+    tx({ type: "sell", instrumentId, quantity: q("100"), tradeDate });
+
+  it("keeps what is held, bought or sold from the date on, not what was sold before", () => {
+    const held = heldSince(
+      [
+        buy("HELD", "2026-01-01"),
+        buy("GONE", "2026-01-01"),
+        buy("SOLD_LATER", "2026-01-01"),
+        sell("GONE", "2026-02-01"),
+        buy("NEW", "2026-03-05"),
+        sell("SOLD_LATER", "2026-03-10"),
+      ],
+      "2026-03-01",
+    );
+    expect([...held].sort()).toEqual(["HELD", "NEW", "SOLD_LATER"]);
+  });
+});
 
 describe("computeHoldings — weighted average cost", () => {
   it("accumulates buys including fees into cost basis", () => {
