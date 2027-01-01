@@ -83,5 +83,12 @@ Deploy. Vercel picks up `vercel.json` (Singapore region plus the cron schedule).
 - **Locked out / lost 2FA device:** reset from your machine with the production `DATABASE_URL`:
   `NEW_PASSWORD='…' npm run user:create -- you@example.com --reset-password`. This turns 2FA off and signs out every session.
 - **Too many failed logins:** an email locks for 15 minutes after 5 failures, and an IP after 20.
-- **Schema changes:** `npm run db:generate` → commit → merge. `.github/workflows/ci.yml` runs every check, then migrates Neon after a merge to `main`. Wait for the **migrate** job to pass **before** running `vercel --prod`; the workflow does not deploy. It needs the secret `DATABASE_URL_UNPOOLED` in the GitHub environment `production`, limited to the `main` branch. The live app keeps running on the old code meanwhile, so migrations must stay compatible with it (add first, drop in a later release).
+- **Schema changes:** `npm run db:generate` → commit → merge. `.github/workflows/ci.yml` runs every check, then migrates Neon after a merge to `main`, then deploys. The migration needs the secret `DATABASE_URL_UNPOOLED` in the GitHub environment `production`, limited to the `main` branch. The live app keeps running on the old code meanwhile, so migrations must stay compatible with it (add first, drop in a later release).
+- **Deploying:** a merge to `main` deploys to production once the **check** and **migrate** jobs pass; a failure in either stops it. A run that is no longer the latest `main` skips the deploy. By hand (or if the workflow is down): wait for **migrate**, then `vercel --prod`. To undo a bad release: `vercel rollback`. The **deploy** job needs three more secrets in the GitHub environment `production`:
+  ```bash
+  gh secret set VERCEL_TOKEN --env production        # paste a token from Vercel → Account Settings → Tokens
+  jq -r .orgId .vercel/project.json | gh secret set VERCEL_ORG_ID --env production
+  jq -r .projectId .vercel/project.json | gh secret set VERCEL_PROJECT_ID --env production
+  ```
+  Give the token an expiry date and limit it to the team that owns the project. When it expires the deploy job fails; create a new one and set the secret again.
 - **Rotating secrets:** changing `AUTH_SECRET` signs everyone out. Changing `CRON_SECRET` takes effect on the next deploy. DNSE keys are rotated in DNSE webtrading.

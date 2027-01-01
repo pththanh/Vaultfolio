@@ -106,5 +106,4 @@ Với Vercel Hobby, mỗi cron chạy tối đa một lần/ngày và có thể 
 
 - Job lỗi không gửi cảnh báo; xem ở **Giá & dữ liệu**.
 - Mỗi lần mở trang đọc toàn bộ sổ và lịch sử giá của người dùng. Ổn với một người; xem lại nếu dữ liệu tăng nhiều.
-- Repo chưa có CI; lint, typecheck và test chạy tay.
 - Giá coin lưu theo đồng nguyên nên coin rất rẻ bị mất độ chính xác.
