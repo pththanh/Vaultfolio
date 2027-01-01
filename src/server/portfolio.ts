@@ -34,6 +34,7 @@ import {
   type SavingsInput,
   type SavingsSnapshot,
 } from "@/lib/calc/savings";
+import { accountCash } from "@/lib/calc/cashbook/balance";
 import { fullNetWorthAt, wealthChange } from "@/lib/calc/cashbook/net-worth";
 import type { CashInput } from "@/lib/calc/cashbook/types";
 import type {
@@ -307,6 +308,28 @@ export function holdingsByClass(
     };
   }
   return out;
+}
+
+/** Uninvested cash of the accounts that trade stocks; null when none is tracked. */
+export function stockCash(p: Portfolio, today: string) {
+  const ids = new Set(
+    p.txRows
+      .filter((r) => r.instrument.assetClass === "stock")
+      .map((r) => r.account.id),
+  );
+  const tracked = p.cash.accounts.filter((a) => ids.has(a.id));
+  return {
+    cash: tracked.length
+      ? tracked.reduce(
+          (s, a) =>
+            s + accountCash(a, p.input.transactions, p.cash.entries, today),
+          0n,
+        )
+      : null,
+    untracked: p.accounts
+      .filter((a) => ids.has(a.id) && a.cashFrom === null)
+      .map((a) => a.name),
+  };
 }
 
 // ——— Savings ————————————————————————————————————————————————

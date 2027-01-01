@@ -76,3 +76,23 @@ export function accountCash(
       cash += transferCash(e, account.id);
   return cash;
 }
+
+/** Tracking settings that make the account's cash equal `actual` at the end of `asOf`. */
+export function matchAccountCash(
+  accountId: string,
+  tracked: CalcCashAccount | null,
+  actual: bigint,
+  transactions: readonly CalcTransaction[],
+  entries: readonly CalcEntry[],
+  asOf: string,
+): Pick<CalcCashAccount, "cashFrom" | "cashOpening"> {
+  const base =
+    tracked && tracked.cashFrom <= asOf
+      ? tracked
+      : { id: accountId, cashFrom: asOf, cashOpening: 0n };
+  const booked = accountCash(base, transactions, entries, asOf);
+  return {
+    cashFrom: base.cashFrom,
+    cashOpening: base.cashOpening + actual - booked,
+  };
+}

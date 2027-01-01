@@ -4,7 +4,7 @@ import type { DnseOrder } from "@/lib/calc/dnse";
 
 /** Read-only endpoints; nothing else may be called. */
 const ALLOWED_PATHS =
-  /^\/accounts(\/[A-Za-z0-9]+\/(positions|orders\/history))?$/;
+  /^\/accounts(\/[A-Za-z0-9]+\/(positions|balances|orders\/history))?$/;
 
 export function assertDnseAllowed(path: string): void {
   if (!ALLOWED_PATHS.test(path))
@@ -18,6 +18,14 @@ const accountsSchema = z.object({ accounts: z.array(z.object({ id })).min(1) });
 
 const positionsSchema = z.object({
   positions: z.array(z.object({ symbol: z.string(), openQuantity: decimal })),
+});
+
+const balancesSchema = z.object({
+  stock: z.object({
+    totalCash: z.number().int(),
+    totalDebt: z.number().int().nonnegative(),
+    cashDividendReceiving: z.number().int().nonnegative(),
+  }),
 });
 
 const ordersSchema = z.object({
@@ -54,6 +62,19 @@ export function parsePositions(body: unknown): Map<string, bigint> {
     if (n !== 0n) out.set(p.symbol, (out.get(p.symbol) ?? 0n) + n);
   }
   return out;
+}
+
+/**
+ * Cash in đồng as the books count it: sales not settled yet are in, while
+ * dividends are booked on payment day and margin debt is owed.
+ */
+export function parseCash(body: unknown): bigint {
+  const { stock } = parse(balancesSchema, body, "balances");
+  return (
+    BigInt(stock.totalCash) -
+    BigInt(stock.cashDividendReceiving) -
+    BigInt(stock.totalDebt)
+  );
 }
 
 /** Account endpoints quote prices in đồng, unlike /price/*. */

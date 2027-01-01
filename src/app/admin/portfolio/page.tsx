@@ -15,6 +15,7 @@ import {
   formatInt,
   formatPct,
   formatSignedInt,
+  formatSignedVnd,
   formatVnd,
   todayVN,
   trend,
@@ -24,13 +25,16 @@ import { formatHoldingQty } from "@/server/activity";
 import {
   holdingsByClass,
   loadPortfolio,
+  stockCash,
   type MarketClass,
 } from "@/server/portfolio";
+import { dnseCash } from "@/server/dnse/sync";
 import { fundPositions } from "@/server/funds";
 import { requireUser } from "@/server/session";
 import { SOURCE_LABEL } from "@/server/sources";
 
 import { FundTable } from "./fund-table";
+import { MatchCashButton } from "./match-cash-button";
 
 export const metadata: Metadata = { title: "Danh mục" };
 
@@ -88,6 +92,8 @@ export default async function PortfolioPage({
   const all = holdingsByClass(p, today);
   const cur = all[tab];
   const positions = tab === "fund" ? await fundPositions(p, today) : null;
+  const money = tab === "stock" ? stockCash(p, today) : null;
+  const broker = tab === "stock" ? await dnseCash(user.id, p) : null;
   const copy = COPY[tab];
   const plTone = trend(cur.pl).tone;
   const asPrice = (v: bigint) => (tab === "gold" ? perChiToPerLuong(v) : v);
@@ -151,8 +157,69 @@ export default async function PortfolioPage({
 
       <section
         aria-label="Tóm tắt"
-        className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4"
+        className={cn(
+          "grid gap-4",
+          money
+            ? "grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))]"
+            : "grid-cols-[repeat(auto-fit,minmax(200px,1fr))]",
+        )}
       >
+        {money && (
+          <>
+            <StatCard
+              label="Tổng tài khoản"
+              value={formatVnd(cur.marketValue + (money.cash ?? 0n))}
+              hint={
+                money.cash === null
+                  ? "Chưa gồm tiền mặt"
+                  : money.untracked.length > 0
+                    ? `Chưa gồm tiền ở ${money.untracked.join(", ")}`
+                    : "Cổ phiếu + tiền mặt"
+              }
+            />
+            <StatCard
+              label="Tiền mặt"
+              tone={money.cash !== null && money.cash < 0n ? "loss" : undefined}
+              value={
+                money.cash === null
+                  ? "Chưa theo dõi"
+                  : `${money.cash < 0n ? "▼ " : ""}${formatVnd(money.cash)}`
+              }
+              hint={
+                <span className="flex flex-col">
+                  <span>Gồm tiền bán chờ về</span>
+                  {broker && (
+                    <span>
+                      DNSE {formatDateTimeShort(broker.at)}:{" "}
+                      {broker.diff === null
+                        ? formatVnd(broker.amount)
+                        : broker.diff === 0n
+                          ? "✓ khớp sổ"
+                          : `lệch ${formatSignedVnd(broker.diff)}`}
+                    </span>
+                  )}
+                  {broker && broker.diff !== 0n && (
+                    <MatchCashButton
+                      label={
+                        broker.diff === null
+                          ? "Theo dõi tiền theo DNSE"
+                          : "Khớp theo DNSE"
+                      }
+                    />
+                  )}
+                  {!broker && money.cash === null && (
+                    <Link
+                      href="/admin/settings"
+                      className="inline-flex min-h-11 items-center font-semibold"
+                    >
+                      Bật trong Cài đặt →
+                    </Link>
+                  )}
+                </span>
+              }
+            />
+          </>
+        )}
         <StatCard
           label="Giá trị thị trường"
           value={formatVnd(cur.marketValue)}

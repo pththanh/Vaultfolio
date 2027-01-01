@@ -30,7 +30,7 @@ Màn hình có ghi `vnstock-js` và `AllRatesToday` là dự phòng. Đó mới 
 |---|---|
 | Base URL | `https://openapi.dnse.com.vn` (sandbox không có REST giá) |
 | Biến | `DNSE_API_KEY`, `DNSE_API_SECRET` |
-| Endpoint | `GET /price/ohlc`, `GET /price/{symbol}/secdef` |
+| Endpoint | `GET /price/ohlc`, `GET /price/{symbol}/secdef`, `GET /accounts`, `GET /accounts/{no}/positions`, `/balances`, `/orders/history` |
 | Code | `src/lib/providers/dnse-sign.ts`, `src/server/prices/providers.ts` |
 
 - HMAC-SHA256, base64 rồi URL-encode, trên `(request-target): get <path>`, `date` và `nonce`. Path không gồm query. Đồng hồ server lệch không quá ±1 phút, mỗi lần thử lại đều ký lại.

@@ -3,6 +3,7 @@ import { parseDecimal as q } from "@/lib/calc/decimal";
 import {
   assertDnseAllowed,
   parseAccountIds,
+  parseCash,
   parseOrders,
   parsePositions,
 } from "./dnse-account";
@@ -56,10 +57,26 @@ describe("dnse account parsing", () => {
     expect(() => parseAccountIds({ accounts: [] })).toThrow();
   });
 
+  it("reads cash net of debt and dividends not paid yet", () => {
+    const stock = {
+      totalCash: 14_000_600,
+      availableCash: 1_000_000,
+      totalDebt: 1_000,
+      cashDividendReceiving: 600,
+    };
+    expect(parseCash({ stock })).toBe(13_999_000n);
+    expect(parseCash({ stock: { ...stock, totalDebt: 20_000_000 } })).toBe(
+      -6_000_000n,
+    );
+    expect(() => parseCash({ stock: { totalCash: 1 } })).toThrow("balances");
+    expect(() => parseCash({ stock: { ...stock, totalCash: 1.5 } })).toThrow();
+  });
+
   it("allows only the read-only account paths", () => {
     for (const p of [
       "/accounts",
       "/accounts/123/positions",
+      "/accounts/123/balances",
       "/accounts/123/orders/history",
     ])
       expect(() => assertDnseAllowed(p)).not.toThrow();
