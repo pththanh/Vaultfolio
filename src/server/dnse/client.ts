@@ -3,6 +3,7 @@ import type { DnseOrder } from "@/lib/calc/dnse";
 import {
   assertDnseAllowed,
   parseAccountIds,
+  parseCash,
   parseOrders,
   parsePositions,
 } from "@/lib/providers/dnse-account";
@@ -38,6 +39,8 @@ async function get(
 export interface DnseAccountData {
   positions: Map<string, bigint>;
   orders: DnseOrder[];
+  /** Đồng over all accounts; null when it could not be read. */
+  cash: bigint | null;
 }
 
 export interface DnseClient {
@@ -49,6 +52,7 @@ export const dnseClient: DnseClient = {
   async read(from, to) {
     const positions = new Map<string, bigint>();
     const orders: DnseOrder[] = [];
+    let cash: bigint | null = 0n;
     for (const id of parseAccountIds(await get("/accounts"))) {
       const marketType = "STOCK";
       // Positions first: their fills are then in the orders read below.
@@ -61,7 +65,15 @@ export const dnseClient: DnseClient = {
           await get(`/accounts/${id}/orders/history`, { marketType, from, to }),
         ),
       );
+      // Orders matter more: a failed balance must not stop them.
+      try {
+        const n = parseCash(await get(`/accounts/${id}/balances`));
+        if (cash !== null) cash += n;
+      } catch (err) {
+        console.error("[dnse] balance failed:", err);
+        cash = null;
+      }
     }
-    return { positions, orders };
+    return { positions, orders, cash };
   },
 };

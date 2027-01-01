@@ -14,6 +14,7 @@ import {
   users,
   type JobRun,
 } from "@/db/schema";
+import { accountCash, matchAccountCash } from "@/lib/calc/cashbook/balance";
 import { parseDecimal, qtyToString } from "@/lib/calc/decimal";
 import {
   diffPositions,
@@ -29,7 +30,7 @@ import {
   assertConsistent,
   findOrCreateInstrument,
 } from "../ledger";
-import { getFeeConfig } from "../portfolio";
+import { getFeeConfig, loadPortfolio, type Portfolio } from "../portfolio";
 import { dnseClient, dnseConfigured, type DnseClient } from "./client";
 
 const PROVIDER = "dnse";
@@ -148,8 +149,19 @@ export async function syncDnse(
     throw new LedgerError(`Tài khoản ${ACCOUNT_NAME} chưa có lịch sử lệnh`);
   const { accountId, last } = target;
   const today = todayVN(now);
-  const { positions, orders } = await client.read(syncFrom(last, today), today);
+  const { positions, orders, cash } = await client.read(
+    syncFrom(last, today),
+    today,
+  );
   const plan = planDnseOrders(orders, await getFeeConfig(userId));
+  const warnings =
+    cash === null
+      ? [...plan.warnings, "Không đọc được số dư tiền, giữ số lần trước"]
+      : plan.warnings;
+  const lastCash =
+    cash === null
+      ? (await dnseLast(userId))?.cash
+      : { at: now.toISOString(), amount: cash.toString() };
 
   return db.transaction(async (tx) => {
     await tx
@@ -205,7 +217,8 @@ export async function syncDnse(
           symbol: d.symbol,
           diff: qtyToString(d.diff),
         })),
-        warnings: plan.warnings,
+        warnings,
+        ...(lastCash && { cash: lastCash }),
       },
     };
     await tx
@@ -221,8 +234,48 @@ export async function syncDnse(
         target: [syncState.accountId, syncState.provider, syncState.stream],
         set: { cursorTime: now, data, updatedAt: new Date() },
       });
-    return { newTx: fresh.length, diffs, warnings: plan.warnings };
+    return { newTx: fresh.length, diffs, warnings };
   });
+}
+
+/** Last DNSE balance and how far the books were from it (null = not tracked). */
+export async function dnseCash(userId: string, p: Portfolio) {
+  const cash = (await dnseLast(userId))?.cash;
+  if (!cash) return null;
+  const at = new Date(cash.at);
+  const day = todayVN(at);
+  const id = p.accounts.find((a) => a.name === ACCOUNT_NAME)?.id;
+  const tracked = p.cash.accounts.find((a) => a.id === id);
+  return {
+    at,
+    amount: BigInt(cash.amount),
+    diff: tracked
+      ? BigInt(cash.amount) -
+        accountCash(tracked, p.input.transactions, p.cash.entries, day)
+      : null,
+  };
+}
+
+/** Start tracking the account's cash, or correct it, from the last DNSE balance. */
+export async function matchDnseCash(userId: string): Promise<void> {
+  const cash = (await dnseLast(userId))?.cash;
+  const p = await loadPortfolio(userId);
+  const account = p.accounts.find((a) => a.name === ACCOUNT_NAME);
+  if (!cash || !account)
+    throw new LedgerError("Chưa có số dư DNSE. Chạy npm run sync:dnse trước");
+  await db
+    .update(accounts)
+    .set(
+      matchAccountCash(
+        account.id,
+        p.cash.accounts.find((a) => a.id === account.id) ?? null,
+        BigInt(cash.amount),
+        p.input.transactions,
+        p.cash.entries,
+        todayVN(new Date(cash.at)),
+      ),
+    )
+    .where(eq(accounts.id, account.id));
 }
 
 async function book(

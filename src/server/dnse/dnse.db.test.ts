@@ -18,7 +18,8 @@ const url = vi.hoisted(() => {
 describe.skipIf(!url)("dnse (database)", async () => {
   const { db } = await import("@/db");
   const s = await import("@/db/schema");
-  const { dnseLast, isDnseOwner, syncDnse } = await import("./sync");
+  const { dnseLast, isDnseOwner, matchDnseCash, syncDnse } =
+    await import("./sync");
   const { findOrCreateAccount, findOrCreateInstrument } =
     await import("../ledger");
   // Unique symbol: instruments are shared between tests.
@@ -31,11 +32,12 @@ describe.skipIf(!url)("dnse (database)", async () => {
   let otherId: string;
   let position = "0";
   let orders: DnseOrder[] = [];
+  let cash: bigint | null = 5_000_000n;
   let asked: string[] = [];
   const client = {
     read: async (from: string, to: string) => {
       asked = [from, to];
-      return { positions: new Map([[SYM, q(position)]]), orders };
+      return { positions: new Map([[SYM, q(position)]]), orders, cash };
     },
   };
   const order = (o: Partial<DnseOrder>): DnseOrder => ({
@@ -155,6 +157,35 @@ describe.skipIf(!url)("dnse (database)", async () => {
       [SYM, "3"],
     ]);
     expect(await rows(accountId)).toHaveLength(3);
+  });
+
+  it("matches the books to the cash DNSE reported", async () => {
+    const tracked = async () => {
+      const [x] = await db
+        .select()
+        .from(s.accounts)
+        .where(eq(s.accounts.id, accountId));
+      return [x.cashFrom, x.cashOpening];
+    };
+    await sync();
+    expect((await dnseLast(a))?.cash).toEqual({
+      at: now.toISOString(),
+      amount: "5000000",
+    });
+    // Sold 440.000 − 440 and bought 63.000 that day.
+    await matchDnseCash(a);
+    expect(await tracked()).toEqual(["2026-01-06", 4_623_440n]);
+    await matchDnseCash(a);
+    expect(await tracked()).toEqual(["2026-01-06", 4_623_440n]);
+    await expect(matchDnseCash(b)).rejects.toThrow("Chưa có số dư");
+  });
+
+  it("keeps the last cash when the balance cannot be read", async () => {
+    cash = null;
+    const r = await sync();
+    expect(r.warnings).toHaveLength(1);
+    expect((await dnseLast(a))?.cash?.amount).toBe("5000000");
+    cash = 5_000_000n;
   });
 
   it("rolls back when a sell exceeds the books", async () => {

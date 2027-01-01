@@ -58,6 +58,8 @@ export interface DnseSyncData {
     newTx: number;
     diffs: { symbol: string; diff: string }[];
     warnings: string[];
+    /** Last cash read from DNSE, whole đồng; missing until read once. */
+    cash?: { at: string; amount: string };
   };
 }
 

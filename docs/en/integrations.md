@@ -30,7 +30,7 @@ The screen also names `vnstock-js` and `AllRatesToday` as fallbacks. They are pl
 |---|---|
 | Base URL | `https://openapi.dnse.com.vn` (the sandbox has no price REST API) |
 | Variables | `DNSE_API_KEY`, `DNSE_API_SECRET` |
-| Endpoints | `GET /price/ohlc`, `GET /price/{symbol}/secdef` |
+| Endpoints | `GET /price/ohlc`, `GET /price/{symbol}/secdef`, `GET /accounts`, `GET /accounts/{no}/positions`, `/balances`, `/orders/history` |
 | Code | `src/lib/providers/dnse-sign.ts`, `src/server/prices/providers.ts` |
 
 - HMAC-SHA256, base64 then URL-encoded, over `(request-target): get <path>`, `date` and `nonce`. The path excludes the query. The server clock must be within ±1 minute, and each retry is signed again.
